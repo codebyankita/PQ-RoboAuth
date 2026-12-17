@@ -14,8 +14,9 @@ and a random 128-bit boot identifier and checks a 16-byte HMAC-SHA256 tag on eve
 ## Paper
 
 * PDF in this repository: [`paper/PQ-RoboAuth-paper.pdf`](paper/PQ-RoboAuth-paper.pdf)
-* Zenodo (preprint, v1.0): https://doi.org/10.5281/zenodo.25324687
+* Zenodo (preprint, v1.0): https://doi.org/10.5281/zenodo.25324687 (record: https://zenodo.org/records/25324687)
 * All versions on Zenodo (always the latest): https://doi.org/10.5281/zenodo.25324685
+* ResearchGate: https://www.researchgate.net/publication/419452072_PQ-RoboAuth_Amortized_Post-Quantum_Command_Authorization_for_Microcontroller-Class_Robots
 
 ## Code
 
