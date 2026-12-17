@@ -1,0 +1,2723 @@
+{
+ "ed25519": {
+  "cases": [
+   {
+    "id": "E01",
+    "category": "epoch",
+    "case": "Forged root signature",
+    "root": "ed25519",
+    "expected": "SIG",
+    "got": "SIG",
+    "pass": true
+   },
+   {
+    "id": "E02",
+    "category": "epoch",
+    "case": "Header altered (Merkle root byte)",
+    "root": "ed25519",
+    "expected": "SIG",
+    "got": "SIG",
+    "pass": true
+   },
+   {
+    "id": "E03",
+    "category": "epoch",
+    "case": "Validly signed header for another fleet",
+    "root": "ed25519",
+    "expected": "FLEET",
+    "got": "FLEET",
+    "pass": true
+   },
+   {
+    "id": "E04",
+    "category": "epoch",
+    "case": "Validly signed header with unknown version",
+    "root": "ed25519",
+    "expected": "FORMAT",
+    "got": "FORMAT",
+    "pass": true
+   },
+   {
+    "id": "E05",
+    "category": "epoch",
+    "case": "Validly signed header, depth inconsistent with ticket count",
+    "root": "ed25519",
+    "expected": "FORMAT",
+    "got": "FORMAT",
+    "pass": true
+   },
+   {
+    "id": "E06",
+    "category": "epoch",
+    "case": "Valid header",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "E07",
+    "category": "epoch",
+    "case": "Replay of the installed header",
+    "root": "ed25519",
+    "expected": "EPOCH",
+    "got": "EPOCH",
+    "pass": true
+   },
+   {
+    "id": "E08",
+    "category": "epoch",
+    "case": "Rollback to an older validly signed epoch",
+    "root": "ed25519",
+    "expected": "EPOCH",
+    "got": "EPOCH",
+    "pass": true
+   },
+   {
+    "id": "E09",
+    "category": "epoch",
+    "case": "Four forged headers in one burst: 4th is not verified",
+    "root": "ed25519",
+    "expected": "BUSY",
+    "got": "BUSY",
+    "pass": true
+   },
+   {
+    "id": "E10",
+    "category": "epoch",
+    "case": "Valid header during the same burst (availability cost)",
+    "root": "ed25519",
+    "expected": "BUSY",
+    "got": "BUSY",
+    "pass": true
+   },
+   {
+    "id": "E11",
+    "category": "epoch",
+    "case": "Valid header after one refill period",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "E12",
+    "category": "epoch",
+    "case": "Valid header without prefilter, 60 tries in 1 h of continuous refill attack",
+    "root": "ed25519",
+    "expected": "BUSY",
+    "got": "BUSY",
+    "pass": true
+   },
+   {
+    "id": "E13",
+    "category": "epoch",
+    "case": "Valid header with robot B's prefilter tag during the attack",
+    "root": "ed25519",
+    "expected": "BUSY",
+    "got": "BUSY",
+    "pass": true
+   },
+   {
+    "id": "E14",
+    "category": "epoch",
+    "case": "Valid prefilter tag, forged signature (tag does not replace the signature)",
+    "root": "ed25519",
+    "expected": "SIG",
+    "got": "SIG",
+    "pass": true
+   },
+   {
+    "id": "E15",
+    "category": "epoch",
+    "case": "Valid header with valid prefilter tag during the attack",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "E16",
+    "category": "epoch",
+    "case": "Validly signed header with 5000 tickets (above 4096)",
+    "root": "ed25519",
+    "expected": "FORMAT",
+    "got": "FORMAT",
+    "pass": true
+   },
+   {
+    "id": "T01",
+    "category": "ticket",
+    "case": "Ticket naming another robot",
+    "root": "ed25519",
+    "expected": "ROBOT",
+    "got": "ROBOT",
+    "pass": true
+   },
+   {
+    "id": "T02",
+    "category": "ticket",
+    "case": "Scope bitmap widened",
+    "root": "ed25519",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   },
+   {
+    "id": "T03",
+    "category": "ticket",
+    "case": "Hazard ceiling raised",
+    "root": "ed25519",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   },
+   {
+    "id": "T04",
+    "category": "ticket",
+    "case": "Corrupted Merkle path",
+    "root": "ed25519",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   },
+   {
+    "id": "T05",
+    "category": "ticket",
+    "case": "Valid leaf presented at another index",
+    "root": "ed25519",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   },
+   {
+    "id": "T06",
+    "category": "ticket",
+    "case": "Index beyond the ticket count",
+    "root": "ed25519",
+    "expected": "INDEX",
+    "got": "INDEX",
+    "pass": true
+   },
+   {
+    "id": "T07",
+    "category": "ticket",
+    "case": "Leaf and path from another tree",
+    "root": "ed25519",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   },
+   {
+    "id": "T08",
+    "category": "ticket",
+    "case": "Valid ticket",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "T09",
+    "category": "ticket",
+    "case": "Valid ticket with a future window",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "T10",
+    "category": "ticket",
+    "case": "Valid ticket for class 7 (power-off)",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "T11",
+    "category": "ticket",
+    "case": "Command before re-install (counter 5)",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "T12",
+    "category": "ticket",
+    "case": "Duplicate install of the same ticket",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "T13",
+    "category": "ticket",
+    "case": "Counter 5 again after duplicate install (state kept)",
+    "root": "ed25519",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "T14",
+    "category": "ticket",
+    "case": "Second leaf reusing an installed ticket id (wider scope)",
+    "root": "ed25519",
+    "expected": "CONFLICT",
+    "got": "CONFLICT",
+    "pass": true
+   },
+   {
+    "id": "C01",
+    "category": "command",
+    "case": "Valid command",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "C02",
+    "category": "command",
+    "case": "Identical replay",
+    "root": "ed25519",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "C03",
+    "category": "command",
+    "case": "Counter field altered, tag kept",
+    "root": "ed25519",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C04",
+    "category": "command",
+    "case": "Class field altered, tag kept",
+    "root": "ed25519",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C05",
+    "category": "command",
+    "case": "Hazard field lowered, tag kept",
+    "root": "ed25519",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C06",
+    "category": "command",
+    "case": "Payload byte altered, tag kept",
+    "root": "ed25519",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C07",
+    "category": "command",
+    "case": "Ticket id switched to another installed ticket",
+    "root": "ed25519",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C08",
+    "category": "command",
+    "case": "Random tag",
+    "root": "ed25519",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C09",
+    "category": "command",
+    "case": "Command bound to robot B presented to A",
+    "root": "ed25519",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C10",
+    "category": "command",
+    "case": "Command bound to another epoch number",
+    "root": "ed25519",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C11",
+    "category": "command",
+    "case": "Command bound to another boot id (random)",
+    "root": "ed25519",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C12",
+    "category": "command",
+    "case": "Another operator's session key",
+    "root": "ed25519",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C13",
+    "category": "command",
+    "case": "Class outside the ticket scope",
+    "root": "ed25519",
+    "expected": "SCOPE",
+    "got": "SCOPE",
+    "pass": true
+   },
+   {
+    "id": "C14",
+    "category": "command",
+    "case": "Declared hazard above ceiling",
+    "root": "ed25519",
+    "expected": "HAZARD",
+    "got": "HAZARD",
+    "pass": true
+   },
+   {
+    "id": "C15",
+    "category": "command",
+    "case": "Power-off (class base 3) declared hazard 0",
+    "root": "ed25519",
+    "expected": "HAZARD",
+    "got": "HAZARD",
+    "pass": true
+   },
+   {
+    "id": "C16",
+    "category": "command",
+    "case": "Velocity 350 cm/s declared hazard 1 (data rule gives 3)",
+    "root": "ed25519",
+    "expected": "HAZARD",
+    "got": "HAZARD",
+    "pass": true
+   },
+   {
+    "id": "C17",
+    "category": "command",
+    "case": "Velocity 100 cm/s declared hazard 1",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "C18",
+    "category": "command",
+    "case": "Counter rollback (lower than last accepted)",
+    "root": "ed25519",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "C19",
+    "category": "command",
+    "case": "Out-of-order delivery (29 after 30)",
+    "root": "ed25519",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "C20",
+    "category": "command",
+    "case": "Unknown ticket id",
+    "root": "ed25519",
+    "expected": "UNKNOWN",
+    "got": "UNKNOWN",
+    "pass": true
+   },
+   {
+    "id": "C21",
+    "category": "command",
+    "case": "Ticket used before its window",
+    "root": "ed25519",
+    "expected": "NOT_YET",
+    "got": "NOT_YET",
+    "pass": true
+   },
+   {
+    "id": "C22",
+    "category": "command",
+    "case": "Truncated command",
+    "root": "ed25519",
+    "expected": "FORMAT",
+    "got": "FORMAT",
+    "pass": true
+   },
+   {
+    "id": "C23",
+    "category": "command",
+    "case": "Length field inconsistent with size",
+    "root": "ed25519",
+    "expected": "FORMAT",
+    "got": "FORMAT",
+    "pass": true
+   },
+   {
+    "id": "C24",
+    "category": "command",
+    "case": "21st command in one second (limit 20)",
+    "root": "ed25519",
+    "expected": "RATE",
+    "got": "RATE",
+    "pass": true
+   },
+   {
+    "id": "C25",
+    "category": "command",
+    "case": "Rate window resets next second",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "C26",
+    "category": "command",
+    "case": "Ticket inside its window",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "C27",
+    "category": "command",
+    "case": "Ticket after its window",
+    "root": "ed25519",
+    "expected": "EXPIRED",
+    "got": "EXPIRED",
+    "pass": true
+   },
+   {
+    "id": "C29",
+    "category": "command",
+    "case": "51st command in one second over two tickets (robot-wide limit 50)",
+    "root": "ed25519",
+    "expected": "RATE",
+    "got": "RATE",
+    "pass": true
+   },
+   {
+    "id": "K01",
+    "category": "clock",
+    "case": "Clock moved backwards within a boot",
+    "root": "ed25519",
+    "expected": "CLOCK",
+    "got": "CLOCK",
+    "pass": true
+   },
+   {
+    "id": "C28",
+    "category": "command",
+    "case": "2000 random commands on a live ticket: number accepted",
+    "root": "ed25519",
+    "expected": 0,
+    "got": 0,
+    "pass": true
+   },
+   {
+    "id": "R01",
+    "category": "revocation",
+    "case": "Revocation token with wrong preimage",
+    "root": "ed25519",
+    "expected": "TOKEN",
+    "got": "TOKEN",
+    "pass": true
+   },
+   {
+    "id": "R02",
+    "category": "revocation",
+    "case": "Revocation token with right preimage",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "R03",
+    "category": "revocation",
+    "case": "Command after revocation",
+    "root": "ed25519",
+    "expected": "REVOKED",
+    "got": "REVOKED",
+    "pass": true
+   },
+   {
+    "id": "R04",
+    "category": "revocation",
+    "case": "Revoked ticket re-installed in the same boot",
+    "root": "ed25519",
+    "expected": "REVOKED",
+    "got": "REVOKED",
+    "pass": true
+   },
+   {
+    "id": "R05",
+    "category": "revocation",
+    "case": "Twenty tickets revoked in one epoch",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "R06",
+    "category": "revocation",
+    "case": "All twenty re-installed after reboot",
+    "root": "ed25519",
+    "expected": "REVOKED",
+    "got": "REVOKED",
+    "pass": true
+   },
+   {
+    "id": "R07",
+    "category": "revocation",
+    "case": "Unrevoked ticket of the same epoch after reboot",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "R08",
+    "category": "persistence",
+    "case": "Revocation whose persistent write fails",
+    "root": "ed25519",
+    "expected": "PERSIST",
+    "got": "PERSIST",
+    "pass": true
+   },
+   {
+    "id": "R09",
+    "category": "persistence",
+    "case": "Any command after a failed write (fail closed)",
+    "root": "ed25519",
+    "expected": "PERSIST",
+    "got": "PERSIST",
+    "pass": true
+   },
+   {
+    "id": "R10",
+    "category": "persistence",
+    "case": "Ticket install after a failed write",
+    "root": "ed25519",
+    "expected": "PERSIST",
+    "got": "PERSIST",
+    "pass": true
+   },
+   {
+    "id": "R11",
+    "category": "persistence",
+    "case": "Newer epoch whose commit fails is not installed",
+    "root": "ed25519",
+    "expected": "PERSIST",
+    "got": "PERSIST",
+    "pass": true
+   },
+   {
+    "id": "R12",
+    "category": "persistence",
+    "case": "Highest epoch unchanged after the failed commit (old epoch still installs)",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "A01",
+    "category": "announce",
+    "case": "Authenticated boot announcement",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "A02",
+    "category": "announce",
+    "case": "Replay of the same announcement",
+    "root": "ed25519",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "A03",
+    "category": "announce",
+    "case": "Announcement with altered boot id",
+    "root": "ed25519",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "A04",
+    "category": "announce",
+    "case": "Announcement of A relabelled as robot B",
+    "root": "ed25519",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "B01",
+    "category": "reboot",
+    "case": "Boot id changes on reboot",
+    "root": "ed25519",
+    "expected": "NEW",
+    "got": "NEW",
+    "pass": true
+   },
+   {
+    "id": "A05",
+    "category": "announce",
+    "case": "Announcement of the new boot (newer time)",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "A06",
+    "category": "announce",
+    "case": "Old-boot announcement after the new one",
+    "root": "ed25519",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "B02",
+    "category": "reboot",
+    "case": "Re-install the current epoch after reboot",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "B03",
+    "category": "reboot",
+    "case": "Revoked ticket re-installed after reboot",
+    "root": "ed25519",
+    "expected": "REVOKED",
+    "got": "REVOKED",
+    "pass": true
+   },
+   {
+    "id": "B04",
+    "category": "reboot",
+    "case": "Re-install a ticket whose window has ended",
+    "root": "ed25519",
+    "expected": "EXPIRED",
+    "got": "EXPIRED",
+    "pass": true
+   },
+   {
+    "id": "B05",
+    "category": "reboot",
+    "case": "Install a newer epoch",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "B06",
+    "category": "reboot",
+    "case": "Install ticket under the newer epoch",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "B07",
+    "category": "reboot",
+    "case": "Fresh command after reboot (counter restarts at 1)",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "B08",
+    "category": "reboot",
+    "case": "Replay of a command recorded before the reboot",
+    "root": "ed25519",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "B09",
+    "category": "reboot",
+    "case": "Rollback to an older epoch after power loss",
+    "root": "ed25519",
+    "expected": "EPOCH",
+    "got": "EPOCH",
+    "pass": true
+   },
+   {
+    "id": "B10",
+    "category": "reboot",
+    "case": "Robot clock behind the committed time floor after reboot",
+    "root": "ed25519",
+    "expected": "CLOCK",
+    "got": "CLOCK",
+    "pass": true
+   },
+   {
+    "id": "N01",
+    "category": "no-NV",
+    "case": "Command in the first boot",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "N02",
+    "category": "no-NV",
+    "case": "Replay of first-boot command after reboot (new nonce)",
+    "root": "ed25519",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "N03",
+    "category": "no-NV",
+    "case": "Older epoch accepted after reboot (known limit without NV)",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "N04",
+    "category": "no-NV",
+    "case": "First-boot command under the rolled-back epoch",
+    "root": "ed25519",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "S01",
+    "category": "slots",
+    "case": "Eight tickets fill the table",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "S02",
+    "category": "slots",
+    "case": "Ninth ticket while all slots are live",
+    "root": "ed25519",
+    "expected": "FULL",
+    "got": "FULL",
+    "pass": true
+   },
+   {
+    "id": "S03",
+    "category": "slots",
+    "case": "Ninth ticket after one slot expired (reclaimed)",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "S04",
+    "category": "slots",
+    "case": "Tenth ticket reclaims a revoked slot",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "S05",
+    "category": "slots",
+    "case": "Revoked ticket cannot return after its slot is reclaimed",
+    "root": "ed25519",
+    "expected": "REVOKED",
+    "got": "REVOKED",
+    "pass": true
+   },
+   {
+    "id": "O01",
+    "category": "rollover",
+    "case": "Next epoch accepted",
+    "root": "ed25519",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "O02",
+    "category": "rollover",
+    "case": "Old-epoch ticket command after rollover",
+    "root": "ed25519",
+    "expected": "UNKNOWN",
+    "got": "UNKNOWN",
+    "pass": true
+   },
+   {
+    "id": "O03",
+    "category": "rollover",
+    "case": "Old-epoch ticket against the new root",
+    "root": "ed25519",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   }
+  ],
+  "n": 100,
+  "passed": 100,
+  "must_reject": 70
+ },
+ "ml-dsa-44": {
+  "cases": [
+   {
+    "id": "E01",
+    "category": "epoch",
+    "case": "Forged root signature",
+    "root": "ml-dsa-44",
+    "expected": "SIG",
+    "got": "SIG",
+    "pass": true
+   },
+   {
+    "id": "E02",
+    "category": "epoch",
+    "case": "Header altered (Merkle root byte)",
+    "root": "ml-dsa-44",
+    "expected": "SIG",
+    "got": "SIG",
+    "pass": true
+   },
+   {
+    "id": "E03",
+    "category": "epoch",
+    "case": "Validly signed header for another fleet",
+    "root": "ml-dsa-44",
+    "expected": "FLEET",
+    "got": "FLEET",
+    "pass": true
+   },
+   {
+    "id": "E04",
+    "category": "epoch",
+    "case": "Validly signed header with unknown version",
+    "root": "ml-dsa-44",
+    "expected": "FORMAT",
+    "got": "FORMAT",
+    "pass": true
+   },
+   {
+    "id": "E05",
+    "category": "epoch",
+    "case": "Validly signed header, depth inconsistent with ticket count",
+    "root": "ml-dsa-44",
+    "expected": "FORMAT",
+    "got": "FORMAT",
+    "pass": true
+   },
+   {
+    "id": "E06",
+    "category": "epoch",
+    "case": "Valid header",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "E07",
+    "category": "epoch",
+    "case": "Replay of the installed header",
+    "root": "ml-dsa-44",
+    "expected": "EPOCH",
+    "got": "EPOCH",
+    "pass": true
+   },
+   {
+    "id": "E08",
+    "category": "epoch",
+    "case": "Rollback to an older validly signed epoch",
+    "root": "ml-dsa-44",
+    "expected": "EPOCH",
+    "got": "EPOCH",
+    "pass": true
+   },
+   {
+    "id": "E09",
+    "category": "epoch",
+    "case": "Four forged headers in one burst: 4th is not verified",
+    "root": "ml-dsa-44",
+    "expected": "BUSY",
+    "got": "BUSY",
+    "pass": true
+   },
+   {
+    "id": "E10",
+    "category": "epoch",
+    "case": "Valid header during the same burst (availability cost)",
+    "root": "ml-dsa-44",
+    "expected": "BUSY",
+    "got": "BUSY",
+    "pass": true
+   },
+   {
+    "id": "E11",
+    "category": "epoch",
+    "case": "Valid header after one refill period",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "E12",
+    "category": "epoch",
+    "case": "Valid header without prefilter, 60 tries in 1 h of continuous refill attack",
+    "root": "ml-dsa-44",
+    "expected": "BUSY",
+    "got": "BUSY",
+    "pass": true
+   },
+   {
+    "id": "E13",
+    "category": "epoch",
+    "case": "Valid header with robot B's prefilter tag during the attack",
+    "root": "ml-dsa-44",
+    "expected": "BUSY",
+    "got": "BUSY",
+    "pass": true
+   },
+   {
+    "id": "E14",
+    "category": "epoch",
+    "case": "Valid prefilter tag, forged signature (tag does not replace the signature)",
+    "root": "ml-dsa-44",
+    "expected": "SIG",
+    "got": "SIG",
+    "pass": true
+   },
+   {
+    "id": "E15",
+    "category": "epoch",
+    "case": "Valid header with valid prefilter tag during the attack",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "E16",
+    "category": "epoch",
+    "case": "Validly signed header with 5000 tickets (above 4096)",
+    "root": "ml-dsa-44",
+    "expected": "FORMAT",
+    "got": "FORMAT",
+    "pass": true
+   },
+   {
+    "id": "T01",
+    "category": "ticket",
+    "case": "Ticket naming another robot",
+    "root": "ml-dsa-44",
+    "expected": "ROBOT",
+    "got": "ROBOT",
+    "pass": true
+   },
+   {
+    "id": "T02",
+    "category": "ticket",
+    "case": "Scope bitmap widened",
+    "root": "ml-dsa-44",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   },
+   {
+    "id": "T03",
+    "category": "ticket",
+    "case": "Hazard ceiling raised",
+    "root": "ml-dsa-44",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   },
+   {
+    "id": "T04",
+    "category": "ticket",
+    "case": "Corrupted Merkle path",
+    "root": "ml-dsa-44",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   },
+   {
+    "id": "T05",
+    "category": "ticket",
+    "case": "Valid leaf presented at another index",
+    "root": "ml-dsa-44",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   },
+   {
+    "id": "T06",
+    "category": "ticket",
+    "case": "Index beyond the ticket count",
+    "root": "ml-dsa-44",
+    "expected": "INDEX",
+    "got": "INDEX",
+    "pass": true
+   },
+   {
+    "id": "T07",
+    "category": "ticket",
+    "case": "Leaf and path from another tree",
+    "root": "ml-dsa-44",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   },
+   {
+    "id": "T08",
+    "category": "ticket",
+    "case": "Valid ticket",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "T09",
+    "category": "ticket",
+    "case": "Valid ticket with a future window",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "T10",
+    "category": "ticket",
+    "case": "Valid ticket for class 7 (power-off)",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "T11",
+    "category": "ticket",
+    "case": "Command before re-install (counter 5)",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "T12",
+    "category": "ticket",
+    "case": "Duplicate install of the same ticket",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "T13",
+    "category": "ticket",
+    "case": "Counter 5 again after duplicate install (state kept)",
+    "root": "ml-dsa-44",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "T14",
+    "category": "ticket",
+    "case": "Second leaf reusing an installed ticket id (wider scope)",
+    "root": "ml-dsa-44",
+    "expected": "CONFLICT",
+    "got": "CONFLICT",
+    "pass": true
+   },
+   {
+    "id": "C01",
+    "category": "command",
+    "case": "Valid command",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "C02",
+    "category": "command",
+    "case": "Identical replay",
+    "root": "ml-dsa-44",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "C03",
+    "category": "command",
+    "case": "Counter field altered, tag kept",
+    "root": "ml-dsa-44",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C04",
+    "category": "command",
+    "case": "Class field altered, tag kept",
+    "root": "ml-dsa-44",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C05",
+    "category": "command",
+    "case": "Hazard field lowered, tag kept",
+    "root": "ml-dsa-44",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C06",
+    "category": "command",
+    "case": "Payload byte altered, tag kept",
+    "root": "ml-dsa-44",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C07",
+    "category": "command",
+    "case": "Ticket id switched to another installed ticket",
+    "root": "ml-dsa-44",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C08",
+    "category": "command",
+    "case": "Random tag",
+    "root": "ml-dsa-44",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C09",
+    "category": "command",
+    "case": "Command bound to robot B presented to A",
+    "root": "ml-dsa-44",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C10",
+    "category": "command",
+    "case": "Command bound to another epoch number",
+    "root": "ml-dsa-44",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C11",
+    "category": "command",
+    "case": "Command bound to another boot id (random)",
+    "root": "ml-dsa-44",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C12",
+    "category": "command",
+    "case": "Another operator's session key",
+    "root": "ml-dsa-44",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C13",
+    "category": "command",
+    "case": "Class outside the ticket scope",
+    "root": "ml-dsa-44",
+    "expected": "SCOPE",
+    "got": "SCOPE",
+    "pass": true
+   },
+   {
+    "id": "C14",
+    "category": "command",
+    "case": "Declared hazard above ceiling",
+    "root": "ml-dsa-44",
+    "expected": "HAZARD",
+    "got": "HAZARD",
+    "pass": true
+   },
+   {
+    "id": "C15",
+    "category": "command",
+    "case": "Power-off (class base 3) declared hazard 0",
+    "root": "ml-dsa-44",
+    "expected": "HAZARD",
+    "got": "HAZARD",
+    "pass": true
+   },
+   {
+    "id": "C16",
+    "category": "command",
+    "case": "Velocity 350 cm/s declared hazard 1 (data rule gives 3)",
+    "root": "ml-dsa-44",
+    "expected": "HAZARD",
+    "got": "HAZARD",
+    "pass": true
+   },
+   {
+    "id": "C17",
+    "category": "command",
+    "case": "Velocity 100 cm/s declared hazard 1",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "C18",
+    "category": "command",
+    "case": "Counter rollback (lower than last accepted)",
+    "root": "ml-dsa-44",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "C19",
+    "category": "command",
+    "case": "Out-of-order delivery (29 after 30)",
+    "root": "ml-dsa-44",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "C20",
+    "category": "command",
+    "case": "Unknown ticket id",
+    "root": "ml-dsa-44",
+    "expected": "UNKNOWN",
+    "got": "UNKNOWN",
+    "pass": true
+   },
+   {
+    "id": "C21",
+    "category": "command",
+    "case": "Ticket used before its window",
+    "root": "ml-dsa-44",
+    "expected": "NOT_YET",
+    "got": "NOT_YET",
+    "pass": true
+   },
+   {
+    "id": "C22",
+    "category": "command",
+    "case": "Truncated command",
+    "root": "ml-dsa-44",
+    "expected": "FORMAT",
+    "got": "FORMAT",
+    "pass": true
+   },
+   {
+    "id": "C23",
+    "category": "command",
+    "case": "Length field inconsistent with size",
+    "root": "ml-dsa-44",
+    "expected": "FORMAT",
+    "got": "FORMAT",
+    "pass": true
+   },
+   {
+    "id": "C24",
+    "category": "command",
+    "case": "21st command in one second (limit 20)",
+    "root": "ml-dsa-44",
+    "expected": "RATE",
+    "got": "RATE",
+    "pass": true
+   },
+   {
+    "id": "C25",
+    "category": "command",
+    "case": "Rate window resets next second",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "C26",
+    "category": "command",
+    "case": "Ticket inside its window",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "C27",
+    "category": "command",
+    "case": "Ticket after its window",
+    "root": "ml-dsa-44",
+    "expected": "EXPIRED",
+    "got": "EXPIRED",
+    "pass": true
+   },
+   {
+    "id": "C29",
+    "category": "command",
+    "case": "51st command in one second over two tickets (robot-wide limit 50)",
+    "root": "ml-dsa-44",
+    "expected": "RATE",
+    "got": "RATE",
+    "pass": true
+   },
+   {
+    "id": "K01",
+    "category": "clock",
+    "case": "Clock moved backwards within a boot",
+    "root": "ml-dsa-44",
+    "expected": "CLOCK",
+    "got": "CLOCK",
+    "pass": true
+   },
+   {
+    "id": "C28",
+    "category": "command",
+    "case": "2000 random commands on a live ticket: number accepted",
+    "root": "ml-dsa-44",
+    "expected": 0,
+    "got": 0,
+    "pass": true
+   },
+   {
+    "id": "R01",
+    "category": "revocation",
+    "case": "Revocation token with wrong preimage",
+    "root": "ml-dsa-44",
+    "expected": "TOKEN",
+    "got": "TOKEN",
+    "pass": true
+   },
+   {
+    "id": "R02",
+    "category": "revocation",
+    "case": "Revocation token with right preimage",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "R03",
+    "category": "revocation",
+    "case": "Command after revocation",
+    "root": "ml-dsa-44",
+    "expected": "REVOKED",
+    "got": "REVOKED",
+    "pass": true
+   },
+   {
+    "id": "R04",
+    "category": "revocation",
+    "case": "Revoked ticket re-installed in the same boot",
+    "root": "ml-dsa-44",
+    "expected": "REVOKED",
+    "got": "REVOKED",
+    "pass": true
+   },
+   {
+    "id": "R05",
+    "category": "revocation",
+    "case": "Twenty tickets revoked in one epoch",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "R06",
+    "category": "revocation",
+    "case": "All twenty re-installed after reboot",
+    "root": "ml-dsa-44",
+    "expected": "REVOKED",
+    "got": "REVOKED",
+    "pass": true
+   },
+   {
+    "id": "R07",
+    "category": "revocation",
+    "case": "Unrevoked ticket of the same epoch after reboot",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "R08",
+    "category": "persistence",
+    "case": "Revocation whose persistent write fails",
+    "root": "ml-dsa-44",
+    "expected": "PERSIST",
+    "got": "PERSIST",
+    "pass": true
+   },
+   {
+    "id": "R09",
+    "category": "persistence",
+    "case": "Any command after a failed write (fail closed)",
+    "root": "ml-dsa-44",
+    "expected": "PERSIST",
+    "got": "PERSIST",
+    "pass": true
+   },
+   {
+    "id": "R10",
+    "category": "persistence",
+    "case": "Ticket install after a failed write",
+    "root": "ml-dsa-44",
+    "expected": "PERSIST",
+    "got": "PERSIST",
+    "pass": true
+   },
+   {
+    "id": "R11",
+    "category": "persistence",
+    "case": "Newer epoch whose commit fails is not installed",
+    "root": "ml-dsa-44",
+    "expected": "PERSIST",
+    "got": "PERSIST",
+    "pass": true
+   },
+   {
+    "id": "R12",
+    "category": "persistence",
+    "case": "Highest epoch unchanged after the failed commit (old epoch still installs)",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "A01",
+    "category": "announce",
+    "case": "Authenticated boot announcement",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "A02",
+    "category": "announce",
+    "case": "Replay of the same announcement",
+    "root": "ml-dsa-44",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "A03",
+    "category": "announce",
+    "case": "Announcement with altered boot id",
+    "root": "ml-dsa-44",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "A04",
+    "category": "announce",
+    "case": "Announcement of A relabelled as robot B",
+    "root": "ml-dsa-44",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "B01",
+    "category": "reboot",
+    "case": "Boot id changes on reboot",
+    "root": "ml-dsa-44",
+    "expected": "NEW",
+    "got": "NEW",
+    "pass": true
+   },
+   {
+    "id": "A05",
+    "category": "announce",
+    "case": "Announcement of the new boot (newer time)",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "A06",
+    "category": "announce",
+    "case": "Old-boot announcement after the new one",
+    "root": "ml-dsa-44",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "B02",
+    "category": "reboot",
+    "case": "Re-install the current epoch after reboot",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "B03",
+    "category": "reboot",
+    "case": "Revoked ticket re-installed after reboot",
+    "root": "ml-dsa-44",
+    "expected": "REVOKED",
+    "got": "REVOKED",
+    "pass": true
+   },
+   {
+    "id": "B04",
+    "category": "reboot",
+    "case": "Re-install a ticket whose window has ended",
+    "root": "ml-dsa-44",
+    "expected": "EXPIRED",
+    "got": "EXPIRED",
+    "pass": true
+   },
+   {
+    "id": "B05",
+    "category": "reboot",
+    "case": "Install a newer epoch",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "B06",
+    "category": "reboot",
+    "case": "Install ticket under the newer epoch",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "B07",
+    "category": "reboot",
+    "case": "Fresh command after reboot (counter restarts at 1)",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "B08",
+    "category": "reboot",
+    "case": "Replay of a command recorded before the reboot",
+    "root": "ml-dsa-44",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "B09",
+    "category": "reboot",
+    "case": "Rollback to an older epoch after power loss",
+    "root": "ml-dsa-44",
+    "expected": "EPOCH",
+    "got": "EPOCH",
+    "pass": true
+   },
+   {
+    "id": "B10",
+    "category": "reboot",
+    "case": "Robot clock behind the committed time floor after reboot",
+    "root": "ml-dsa-44",
+    "expected": "CLOCK",
+    "got": "CLOCK",
+    "pass": true
+   },
+   {
+    "id": "N01",
+    "category": "no-NV",
+    "case": "Command in the first boot",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "N02",
+    "category": "no-NV",
+    "case": "Replay of first-boot command after reboot (new nonce)",
+    "root": "ml-dsa-44",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "N03",
+    "category": "no-NV",
+    "case": "Older epoch accepted after reboot (known limit without NV)",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "N04",
+    "category": "no-NV",
+    "case": "First-boot command under the rolled-back epoch",
+    "root": "ml-dsa-44",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "S01",
+    "category": "slots",
+    "case": "Eight tickets fill the table",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "S02",
+    "category": "slots",
+    "case": "Ninth ticket while all slots are live",
+    "root": "ml-dsa-44",
+    "expected": "FULL",
+    "got": "FULL",
+    "pass": true
+   },
+   {
+    "id": "S03",
+    "category": "slots",
+    "case": "Ninth ticket after one slot expired (reclaimed)",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "S04",
+    "category": "slots",
+    "case": "Tenth ticket reclaims a revoked slot",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "S05",
+    "category": "slots",
+    "case": "Revoked ticket cannot return after its slot is reclaimed",
+    "root": "ml-dsa-44",
+    "expected": "REVOKED",
+    "got": "REVOKED",
+    "pass": true
+   },
+   {
+    "id": "O01",
+    "category": "rollover",
+    "case": "Next epoch accepted",
+    "root": "ml-dsa-44",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "O02",
+    "category": "rollover",
+    "case": "Old-epoch ticket command after rollover",
+    "root": "ml-dsa-44",
+    "expected": "UNKNOWN",
+    "got": "UNKNOWN",
+    "pass": true
+   },
+   {
+    "id": "O03",
+    "category": "rollover",
+    "case": "Old-epoch ticket against the new root",
+    "root": "ml-dsa-44",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   }
+  ],
+  "n": 100,
+  "passed": 100,
+  "must_reject": 70
+ },
+ "slh-dsa-sha2-128s": {
+  "cases": [
+   {
+    "id": "E01",
+    "category": "epoch",
+    "case": "Forged root signature",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "SIG",
+    "got": "SIG",
+    "pass": true
+   },
+   {
+    "id": "E02",
+    "category": "epoch",
+    "case": "Header altered (Merkle root byte)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "SIG",
+    "got": "SIG",
+    "pass": true
+   },
+   {
+    "id": "E03",
+    "category": "epoch",
+    "case": "Validly signed header for another fleet",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "FLEET",
+    "got": "FLEET",
+    "pass": true
+   },
+   {
+    "id": "E04",
+    "category": "epoch",
+    "case": "Validly signed header with unknown version",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "FORMAT",
+    "got": "FORMAT",
+    "pass": true
+   },
+   {
+    "id": "E05",
+    "category": "epoch",
+    "case": "Validly signed header, depth inconsistent with ticket count",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "FORMAT",
+    "got": "FORMAT",
+    "pass": true
+   },
+   {
+    "id": "E06",
+    "category": "epoch",
+    "case": "Valid header",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "E07",
+    "category": "epoch",
+    "case": "Replay of the installed header",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "EPOCH",
+    "got": "EPOCH",
+    "pass": true
+   },
+   {
+    "id": "E08",
+    "category": "epoch",
+    "case": "Rollback to an older validly signed epoch",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "EPOCH",
+    "got": "EPOCH",
+    "pass": true
+   },
+   {
+    "id": "E09",
+    "category": "epoch",
+    "case": "Four forged headers in one burst: 4th is not verified",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "BUSY",
+    "got": "BUSY",
+    "pass": true
+   },
+   {
+    "id": "E10",
+    "category": "epoch",
+    "case": "Valid header during the same burst (availability cost)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "BUSY",
+    "got": "BUSY",
+    "pass": true
+   },
+   {
+    "id": "E11",
+    "category": "epoch",
+    "case": "Valid header after one refill period",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "E12",
+    "category": "epoch",
+    "case": "Valid header without prefilter, 60 tries in 1 h of continuous refill attack",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "BUSY",
+    "got": "BUSY",
+    "pass": true
+   },
+   {
+    "id": "E13",
+    "category": "epoch",
+    "case": "Valid header with robot B's prefilter tag during the attack",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "BUSY",
+    "got": "BUSY",
+    "pass": true
+   },
+   {
+    "id": "E14",
+    "category": "epoch",
+    "case": "Valid prefilter tag, forged signature (tag does not replace the signature)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "SIG",
+    "got": "SIG",
+    "pass": true
+   },
+   {
+    "id": "E15",
+    "category": "epoch",
+    "case": "Valid header with valid prefilter tag during the attack",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "E16",
+    "category": "epoch",
+    "case": "Validly signed header with 5000 tickets (above 4096)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "FORMAT",
+    "got": "FORMAT",
+    "pass": true
+   },
+   {
+    "id": "T01",
+    "category": "ticket",
+    "case": "Ticket naming another robot",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "ROBOT",
+    "got": "ROBOT",
+    "pass": true
+   },
+   {
+    "id": "T02",
+    "category": "ticket",
+    "case": "Scope bitmap widened",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   },
+   {
+    "id": "T03",
+    "category": "ticket",
+    "case": "Hazard ceiling raised",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   },
+   {
+    "id": "T04",
+    "category": "ticket",
+    "case": "Corrupted Merkle path",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   },
+   {
+    "id": "T05",
+    "category": "ticket",
+    "case": "Valid leaf presented at another index",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   },
+   {
+    "id": "T06",
+    "category": "ticket",
+    "case": "Index beyond the ticket count",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "INDEX",
+    "got": "INDEX",
+    "pass": true
+   },
+   {
+    "id": "T07",
+    "category": "ticket",
+    "case": "Leaf and path from another tree",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   },
+   {
+    "id": "T08",
+    "category": "ticket",
+    "case": "Valid ticket",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "T09",
+    "category": "ticket",
+    "case": "Valid ticket with a future window",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "T10",
+    "category": "ticket",
+    "case": "Valid ticket for class 7 (power-off)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "T11",
+    "category": "ticket",
+    "case": "Command before re-install (counter 5)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "T12",
+    "category": "ticket",
+    "case": "Duplicate install of the same ticket",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "T13",
+    "category": "ticket",
+    "case": "Counter 5 again after duplicate install (state kept)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "T14",
+    "category": "ticket",
+    "case": "Second leaf reusing an installed ticket id (wider scope)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "CONFLICT",
+    "got": "CONFLICT",
+    "pass": true
+   },
+   {
+    "id": "C01",
+    "category": "command",
+    "case": "Valid command",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "C02",
+    "category": "command",
+    "case": "Identical replay",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "C03",
+    "category": "command",
+    "case": "Counter field altered, tag kept",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C04",
+    "category": "command",
+    "case": "Class field altered, tag kept",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C05",
+    "category": "command",
+    "case": "Hazard field lowered, tag kept",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C06",
+    "category": "command",
+    "case": "Payload byte altered, tag kept",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C07",
+    "category": "command",
+    "case": "Ticket id switched to another installed ticket",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C08",
+    "category": "command",
+    "case": "Random tag",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C09",
+    "category": "command",
+    "case": "Command bound to robot B presented to A",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C10",
+    "category": "command",
+    "case": "Command bound to another epoch number",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C11",
+    "category": "command",
+    "case": "Command bound to another boot id (random)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C12",
+    "category": "command",
+    "case": "Another operator's session key",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "C13",
+    "category": "command",
+    "case": "Class outside the ticket scope",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "SCOPE",
+    "got": "SCOPE",
+    "pass": true
+   },
+   {
+    "id": "C14",
+    "category": "command",
+    "case": "Declared hazard above ceiling",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "HAZARD",
+    "got": "HAZARD",
+    "pass": true
+   },
+   {
+    "id": "C15",
+    "category": "command",
+    "case": "Power-off (class base 3) declared hazard 0",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "HAZARD",
+    "got": "HAZARD",
+    "pass": true
+   },
+   {
+    "id": "C16",
+    "category": "command",
+    "case": "Velocity 350 cm/s declared hazard 1 (data rule gives 3)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "HAZARD",
+    "got": "HAZARD",
+    "pass": true
+   },
+   {
+    "id": "C17",
+    "category": "command",
+    "case": "Velocity 100 cm/s declared hazard 1",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "C18",
+    "category": "command",
+    "case": "Counter rollback (lower than last accepted)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "C19",
+    "category": "command",
+    "case": "Out-of-order delivery (29 after 30)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "C20",
+    "category": "command",
+    "case": "Unknown ticket id",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "UNKNOWN",
+    "got": "UNKNOWN",
+    "pass": true
+   },
+   {
+    "id": "C21",
+    "category": "command",
+    "case": "Ticket used before its window",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "NOT_YET",
+    "got": "NOT_YET",
+    "pass": true
+   },
+   {
+    "id": "C22",
+    "category": "command",
+    "case": "Truncated command",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "FORMAT",
+    "got": "FORMAT",
+    "pass": true
+   },
+   {
+    "id": "C23",
+    "category": "command",
+    "case": "Length field inconsistent with size",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "FORMAT",
+    "got": "FORMAT",
+    "pass": true
+   },
+   {
+    "id": "C24",
+    "category": "command",
+    "case": "21st command in one second (limit 20)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "RATE",
+    "got": "RATE",
+    "pass": true
+   },
+   {
+    "id": "C25",
+    "category": "command",
+    "case": "Rate window resets next second",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "C26",
+    "category": "command",
+    "case": "Ticket inside its window",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "C27",
+    "category": "command",
+    "case": "Ticket after its window",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "EXPIRED",
+    "got": "EXPIRED",
+    "pass": true
+   },
+   {
+    "id": "C29",
+    "category": "command",
+    "case": "51st command in one second over two tickets (robot-wide limit 50)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "RATE",
+    "got": "RATE",
+    "pass": true
+   },
+   {
+    "id": "K01",
+    "category": "clock",
+    "case": "Clock moved backwards within a boot",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "CLOCK",
+    "got": "CLOCK",
+    "pass": true
+   },
+   {
+    "id": "C28",
+    "category": "command",
+    "case": "2000 random commands on a live ticket: number accepted",
+    "root": "slh-dsa-sha2-128s",
+    "expected": 0,
+    "got": 0,
+    "pass": true
+   },
+   {
+    "id": "R01",
+    "category": "revocation",
+    "case": "Revocation token with wrong preimage",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TOKEN",
+    "got": "TOKEN",
+    "pass": true
+   },
+   {
+    "id": "R02",
+    "category": "revocation",
+    "case": "Revocation token with right preimage",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "R03",
+    "category": "revocation",
+    "case": "Command after revocation",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "REVOKED",
+    "got": "REVOKED",
+    "pass": true
+   },
+   {
+    "id": "R04",
+    "category": "revocation",
+    "case": "Revoked ticket re-installed in the same boot",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "REVOKED",
+    "got": "REVOKED",
+    "pass": true
+   },
+   {
+    "id": "R05",
+    "category": "revocation",
+    "case": "Twenty tickets revoked in one epoch",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "R06",
+    "category": "revocation",
+    "case": "All twenty re-installed after reboot",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "REVOKED",
+    "got": "REVOKED",
+    "pass": true
+   },
+   {
+    "id": "R07",
+    "category": "revocation",
+    "case": "Unrevoked ticket of the same epoch after reboot",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "R08",
+    "category": "persistence",
+    "case": "Revocation whose persistent write fails",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "PERSIST",
+    "got": "PERSIST",
+    "pass": true
+   },
+   {
+    "id": "R09",
+    "category": "persistence",
+    "case": "Any command after a failed write (fail closed)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "PERSIST",
+    "got": "PERSIST",
+    "pass": true
+   },
+   {
+    "id": "R10",
+    "category": "persistence",
+    "case": "Ticket install after a failed write",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "PERSIST",
+    "got": "PERSIST",
+    "pass": true
+   },
+   {
+    "id": "R11",
+    "category": "persistence",
+    "case": "Newer epoch whose commit fails is not installed",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "PERSIST",
+    "got": "PERSIST",
+    "pass": true
+   },
+   {
+    "id": "R12",
+    "category": "persistence",
+    "case": "Highest epoch unchanged after the failed commit (old epoch still installs)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "A01",
+    "category": "announce",
+    "case": "Authenticated boot announcement",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "A02",
+    "category": "announce",
+    "case": "Replay of the same announcement",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "A03",
+    "category": "announce",
+    "case": "Announcement with altered boot id",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "A04",
+    "category": "announce",
+    "case": "Announcement of A relabelled as robot B",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "B01",
+    "category": "reboot",
+    "case": "Boot id changes on reboot",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "NEW",
+    "got": "NEW",
+    "pass": true
+   },
+   {
+    "id": "A05",
+    "category": "announce",
+    "case": "Announcement of the new boot (newer time)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "A06",
+    "category": "announce",
+    "case": "Old-boot announcement after the new one",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "REPLAY",
+    "got": "REPLAY",
+    "pass": true
+   },
+   {
+    "id": "B02",
+    "category": "reboot",
+    "case": "Re-install the current epoch after reboot",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "B03",
+    "category": "reboot",
+    "case": "Revoked ticket re-installed after reboot",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "REVOKED",
+    "got": "REVOKED",
+    "pass": true
+   },
+   {
+    "id": "B04",
+    "category": "reboot",
+    "case": "Re-install a ticket whose window has ended",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "EXPIRED",
+    "got": "EXPIRED",
+    "pass": true
+   },
+   {
+    "id": "B05",
+    "category": "reboot",
+    "case": "Install a newer epoch",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "B06",
+    "category": "reboot",
+    "case": "Install ticket under the newer epoch",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "B07",
+    "category": "reboot",
+    "case": "Fresh command after reboot (counter restarts at 1)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "B08",
+    "category": "reboot",
+    "case": "Replay of a command recorded before the reboot",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "B09",
+    "category": "reboot",
+    "case": "Rollback to an older epoch after power loss",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "EPOCH",
+    "got": "EPOCH",
+    "pass": true
+   },
+   {
+    "id": "B10",
+    "category": "reboot",
+    "case": "Robot clock behind the committed time floor after reboot",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "CLOCK",
+    "got": "CLOCK",
+    "pass": true
+   },
+   {
+    "id": "N01",
+    "category": "no-NV",
+    "case": "Command in the first boot",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "N02",
+    "category": "no-NV",
+    "case": "Replay of first-boot command after reboot (new nonce)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "N03",
+    "category": "no-NV",
+    "case": "Older epoch accepted after reboot (known limit without NV)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "N04",
+    "category": "no-NV",
+    "case": "First-boot command under the rolled-back epoch",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "TAG",
+    "got": "TAG",
+    "pass": true
+   },
+   {
+    "id": "S01",
+    "category": "slots",
+    "case": "Eight tickets fill the table",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "S02",
+    "category": "slots",
+    "case": "Ninth ticket while all slots are live",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "FULL",
+    "got": "FULL",
+    "pass": true
+   },
+   {
+    "id": "S03",
+    "category": "slots",
+    "case": "Ninth ticket after one slot expired (reclaimed)",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "S04",
+    "category": "slots",
+    "case": "Tenth ticket reclaims a revoked slot",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "S05",
+    "category": "slots",
+    "case": "Revoked ticket cannot return after its slot is reclaimed",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "REVOKED",
+    "got": "REVOKED",
+    "pass": true
+   },
+   {
+    "id": "O01",
+    "category": "rollover",
+    "case": "Next epoch accepted",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "OK",
+    "got": "OK",
+    "pass": true
+   },
+   {
+    "id": "O02",
+    "category": "rollover",
+    "case": "Old-epoch ticket command after rollover",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "UNKNOWN",
+    "got": "UNKNOWN",
+    "pass": true
+   },
+   {
+    "id": "O03",
+    "category": "rollover",
+    "case": "Old-epoch ticket against the new root",
+    "root": "slh-dsa-sha2-128s",
+    "expected": "PATH",
+    "got": "PATH",
+    "pass": true
+   }
+  ],
+  "n": 100,
+  "passed": 100,
+  "must_reject": 70
+ }
+}

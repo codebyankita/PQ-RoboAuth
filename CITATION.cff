@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use this software or the paper, please cite it as below."
+title: "PQ-RoboAuth: Amortized Post-Quantum Command Authorization for Microcontroller-Class Robots"
+type: software
+authors:
+  - family-names: Virani
+    given-names: Ankita
+    affiliation: "University of Colorado Boulder"
+version: "1.0.0"
+doi: "10.5281/zenodo.25324687"
+date-released: "2026-12-17"
+license: MIT
+repository-code: "https://github.com/codebyankita/PQ-RoboAuth"
+keywords:
+  - post-quantum cryptography
+  - ML-DSA
+  - robot command authorization
+  - Merkle tree
+  - microcontrollers
+  - LoRa
+  - MAVLink
+  - ROS 2
+preferred-citation:
+  type: article
+  title: "PQ-RoboAuth: Amortized Post-Quantum Command Authorization for Microcontroller-Class Robots"
+  authors:
+    - family-names: Virani
+      given-names: Ankita
+      affiliation: "University of Colorado Boulder"
+  year: 2026
+  status: preprint
+  doi: "10.5281/zenodo.25324687"

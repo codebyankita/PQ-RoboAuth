@@ -1,0 +1,9 @@
+__pycache__/
+*.so
+*.o
+*.elf
+code/onboard/m4_*/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.blg

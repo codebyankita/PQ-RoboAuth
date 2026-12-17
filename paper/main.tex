@@ -1,0 +1,1411 @@
+% ======================================================================
+%  PQ-RoboAuth: Amortized Post-Quantum Command Authorization
+%  for Microcontroller-Class Robots
+%  Layout: USENIX-like two-column style (usenixstyle.sty, written for this
+%  paper; swap in the official usenix-2020-09.sty for a USENIX submission).
+%  Compile: pdflatex main && bibtex main && pdflatex main && pdflatex main
+% ======================================================================
+\documentclass[letterpaper,twocolumn,10pt]{article}
+\usepackage{usenixstyle}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,tabularx,array,multirow}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\usepackage{enumitem}
+\setlist{itemsep=0.1em,topsep=0.25em,leftmargin=1.2em}
+\usepackage[font=small,labelfont=bf,skip=5pt]{caption}
+\usepackage{graphicx,xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds,shapes.misc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xurl}
+\usepackage{longtable}
+\definecolor{linkblue}{RGB}{20,70,160}
+\usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue,
+  pdftitle={PQ-RoboAuth: Amortized Post-Quantum Command Authorization for Microcontroller-Class Robots},
+  pdfauthor={Ankita Virani}]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{assumption}{Assumption}
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\crefname{assumption}{Assumption}{Assumptions}
+
+\definecolor{pq}{RGB}{30,120,80}
+\definecolor{cl}{RGB}{185,55,45}
+\definecolor{ch}{RGB}{35,85,160}
+\definecolor{gr}{RGB}{110,110,110}
+
+\newcommand{\ra}{\textsc{PQ-RoboAuth}}
+\newcommand{\Ks}{K_{s}}
+\newcommand{\Kr}{K_{r}}
+\newcommand{\Hs}{\mathsf{H}}
+\newcommand{\mac}{\mathsf{HMAC}}
+\newcommand{\enc}[1]{\texttt{#1}}
+
+\title{PQ-RoboAuth: Amortized Post-Quantum Command Authorization\\for Microcontroller-Class Robots}
+\author{%
+Ankita Virani\\
+\normalsize University of Colorado Boulder\\
+\normalsize Preprint, December 2026. DOI \href{https://doi.org/10.5281/zenodo.25324687}{10.5281/zenodo.25324687}}
+
+\begin{document}
+\maketitle
+
+% ----------------------------------------------------------------------
+\begin{abstract}
+A robot that takes commands over a radio link must decide, for every command, whether it was altered
+and whether its sender was authorized to send it. The authorization half usually rests on
+elliptic-curve or RSA certificates, which a large quantum computer would break. Signing every
+command with ML-DSA-44 removes that dependence but is expensive on the links small robots use: a
+2{,}420-byte signature fills 23 IEEE 802.15.4 frames, 10 MAVLink frames, or about 3.9\,s of LoRa
+airtime per command. \ra{} separates authorization from per-command authentication. An offline
+ML-DSA-44 root signs, once per epoch, a 64-byte header committing through an index-bound Merkle
+tree to every ticket issued in that epoch; a ticket scopes one operator on one robot by command
+class, hazard ceiling, rate, time window and revocation hash. The robot derives a session key from
+its provisioned master key and a random 128-bit boot identifier, so it runs no key exchange, and
+each command carries a 16-byte HMAC-SHA256 tag over a canonical encoding of every security-relevant
+field. We specify the encodings, persistent state with a fail-closed revocation bitmap, reboot
+recovery with an authenticated boot announcement, a robot-side hazard policy, admission control with
+a per-robot prefilter that keeps legitimate epoch headers deliverable under a sustained flood, and
+the transport framing that keeps the tag inside the protocol payload. Evaluated by instruction
+counting on an emulated Cortex-M4, accepting a 32-byte command costs 17{,}552 instructions, 115
+times fewer than one ML-DSA-44 verification; installing a ticket from a 256-ticket tree costs
+84{,}716. For the evaluated 32-byte payload the 60-byte command fits one packet on every modeled raw
+link, and the scheme uses fewer bytes than per-command ML-DSA from the second command onward (third
+with eight tickets per robot). A 100-case protocol suite, run for three root algorithms, covers
+forgery, replay, reboot, rollback, revocation persistence, write failures, ticket-identifier
+conflicts, rate limits, admission starvation and boot announcements, with every case giving the
+specified result. Symmetric tags prove possession of a session key, not individual authorship; the
+fleet authority must protect every robot's master key; and the scheme gives no forward secrecy. We
+state these limits explicitly.
+\end{abstract}
+
+\noindent\textbf{Keywords:} post-quantum cryptography, ML-DSA, robot command authorization, Merkle tree,
+microcontrollers, LoRa, MAVLink, ROS~2.
+
+
+% ----------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+
+A warehouse robot, an agricultural drone or an inspection crawler is usually controlled by a
+microcontroller that receives short commands: go to a waypoint, change a speed limit, open a
+gripper, return home. The command link is often narrow. IEEE 802.15.4 carries at most 127 bytes per
+frame at 250\,kbit/s \cite{ieee802154}; SiK radios used with MAVLink autopilots default to
+64\,kbit/s \cite{siktelemetry}; a LoRa packet at spreading factor 7 carrying 255 bytes stays on air
+for about 0.4\,s, and in the EU868 band many sub-bands limit a transmitter to 1\% duty cycle
+\cite{sx1276,lorawanrp002}.
+
+Deployed command links authenticate in one of two ways. MAVLink v2 appends a 13-byte signing block
+(link id, timestamp and a truncated SHA-256-based signature) computed with a key that all parties share
+\cite{mavlinksigning}; it shows that a message came from
+someone holding the key, but not who that was or what they were allowed to do. ROS~2 with
+DDS-Security authenticates participants with X.509 certificates and ECDSA or RSA and restricts topic
+access through signed permissions documents \cite{ddssecurity,mayoral2022sros2,deng2022sros2}. Both
+families of public-key algorithms fall to Shor's algorithm \cite{shor1994}. A fleet that is deployed
+today and stays in service for a decade sits inside the window that migration guidance asks owners
+to plan for \cite{mosca2018,cnsa2}.
+
+The direct fix is to sign each command with ML-DSA \cite{fips204} or SLH-DSA \cite{fips205}. Recent
+work shows that post-quantum handshakes are feasible for robot middleware
+\cite{safdar2025ros2pq,blanco2024pqsecdds} and that size, not computation, is the binding constraint
+on command channels \cite{hyoung2026kpqc,bezerra-anchors}. Our measurements agree: on an emulated
+Cortex-M4, one ML-DSA-44 verification costs about 2.0 million instructions, roughly 12 to 18\,ms
+at 168\,MHz, which a robot receiving a few commands per second can afford; but a signed command of
+2{,}464 bytes needs 23 frames on 802.15.4 and about 3.9\,s of LoRa airtime at SF7, leaving room for
+about nine commands per hour under a 1\% duty cycle (\cref{sec:links}).
+
+\paragraph{Approach.}
+A command link needs public-key cryptography to establish \emph{who may command what}, not to
+authenticate \emph{each command}. \ra{} signs authority rarely and authenticates commands with a
+symmetric tag:
+\begin{enumerate}
+\item \textbf{Fleet-batched, hash-based tickets.} One ML-DSA-44 signature per epoch covers every
+ticket in the fleet through a domain-separated Merkle tree whose leaves bind their position
+\cite{merkle1987}. We avoid Verkle-style vector commitments \cite{kuszmaul2018verkle}, whose binding
+rests on discrete-logarithm assumptions that a quantum adversary removes (\cref{sec:alternatives}).
+\item \textbf{Key derivation instead of key exchange.} The session key is derived from the robot's
+provisioned master key, the epoch, the ticket and a random 128-bit boot identifier, so the robot
+runs no KEM and a command recorded before a reboot verifies after it only with negligible
+probability.
+\item \textbf{Robot-side policy.} Scope, rate and time come from the root-authorized ticket; the
+hazard of a command is computed by the robot from the command itself, not taken from the operator.
+\end{enumerate}
+
+\paragraph{Contributions.}
+\begin{itemize}
+\item A complete robot-side specification: byte-exact encodings, key derivation, the order of
+checks, persistent state with a fail-closed revocation bitmap, an authenticated boot announcement,
+admission control with a per-robot prefilter for the expensive epoch path, slot policy, ticket
+identifier uniqueness, the offline-root approval procedure and transport framing
+(\cref{sec:design,sec:framing}).
+\item A comparison of design alternatives and a key-compromise analysis that state what the
+offline post-quantum root buys over symmetric tickets alone (\cref{sec:alternatives}).
+\item A security analysis with explicit assumptions and a hybrid argument for command
+unforgeability (\cref{sec:security}).
+\item A portable C implementation, instruction counts on an emulated Cortex-M4 for three root
+algorithms, a link and energy model for four radio links including multi-ticket sessions, and a
+100-case protocol test suite with a published test vector (\cref{sec:eval}, Appendices A and B).
+\end{itemize}
+
+\paragraph{What is not new.}
+Splitting cheap per-message MACs from occasional post-quantum signatures is described in the
+individual Internet-Draft by Bezerra \cite{bezerra-anchors}, which signs commitments over windows of
+MAC tags to provide provenance after the fact. Delegated credentials \cite{rfc9345}, Kerberos tickets
+\cite{rfc4120} and macaroons \cite{birgisson2014macaroons} separate a long-lived authority from
+short-lived credentials. Our contribution is the authorization layer built on that split, the
+engineering for robots that reboot, lose power and cannot afford a KEM, and the evaluation on the
+processor class that runs them. \Cref{sec:related} compares the work in detail.
+
+% ----------------------------------------------------------------------
+\section{Background}
+\label{sec:background}
+
+\paragraph{Post-quantum signatures.}
+ML-DSA-44 (FIPS~204, NIST category~2) has 1{,}312-byte public keys and 2{,}420-byte signatures
+\cite{fips204}. SLH-DSA-SHA2-128s (FIPS~205, category~1) has 32-byte public keys and 7{,}856-byte
+signatures, and its security rests only on hash-function properties \cite{fips205}. Ed25519
+\cite{rfc8032} has 64-byte signatures and is broken by Shor's algorithm; in this paper it is a
+classical performance baseline only. Grover search \cite{grover1996} at most halves the effective
+strength of symmetric keys, so HMAC-SHA256 \cite{rfc2104,fips180} with 256-bit keys keeps a large
+margin.
+
+\paragraph{Command links.}
+We consider four links (\cref{tab:links}). Frame size matters as much as bit rate: a signature that
+does not fit one frame is fragmented, and on LoRa every packet pays its own preamble and header.
+
+\paragraph{Vector commitments.}
+A Merkle tree commits to $N$ values with a 32-byte root and opens one with $\lceil\log_2 N\rceil$
+hashes. Verkle trees replace the hash with a polynomial or vector commitment so that openings are
+nearly constant in size \cite{kuszmaul2018verkle}; the commitments used in practice (KZG, Pedersen
+with inner-product arguments) are binding only if discrete logarithms are hard.
+
+% ----------------------------------------------------------------------
+\section{System and Threat Model}
+\label{sec:model}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[font=\small,
+  box/.style={draw,rounded corners=2pt,minimum height=9mm,align=center,inner sep=4pt},
+  arr/.style={-{Stealth[length=2.2mm]},thick}]
+\node[box,fill=pq!12,draw=pq!70!black,minimum width=33mm] (root) {Fleet root key\\[-1pt]\footnotesize offline, ML-DSA-44};
+\node[box,fill=ch!8,draw=ch!70!black,minimum width=33mm,right=24mm of root] (auth) {Fleet authority (HSM)\\[-1pt]\footnotesize holds $\Kr$ for each robot};
+\node[box,fill=gr!10,minimum width=30mm,right=27mm of auth] (op) {Operator\\[-1pt]\footnotesize console or planner};
+\node[box,fill=cl!8,draw=cl!70!black,minimum width=33mm,below=15mm of op] (robot) {Robot MCU (Cortex-M4)\\[-1pt]\footnotesize $\Kr$, root key, NV state};
+\node[box,fill=gr!5,minimum width=33mm,below=15mm of root] (relay) {Untrusted relays\\[-1pt]\footnotesize gateways, mesh, ground radio};
+\draw[arr,pq!70!black] (auth) -- node[above,font=\footnotesize]{tree root} node[below,font=\footnotesize]{once/epoch} (root);
+\draw[arr,pq!70!black] (root.south) -- node[left,font=\footnotesize,align=right]{header + signature\\(public)} (relay.north);
+\draw[arr,ch!70!black] (auth) -- node[above,font=\footnotesize]{ticket, path, $\Ks$} node[below,font=\footnotesize]{PQ channel} (op);
+\draw[arr] (op) -- node[right,font=\footnotesize,align=left]{command\\+ 16-byte tag} (robot);
+\draw[arr,gr] (relay.east) -- node[above,font=\footnotesize]{header, signature, ticket, index, path, revocations} (robot.west);
+\draw[arr,gr,dashed] (robot.north west) -- node[fill=white,inner sep=1pt,font=\footnotesize,sloped,pos=0.5]{boot announcement (MAC)} (auth.south east);
+\end{tikzpicture}
+\caption{Parties and data flow. Root signatures, tickets, paths, prefilter tags, revocation tokens
+and the robot's boot announcement are public and travel through untrusted relays. Session keys go
+only from the authority to the operator over a channel that is confidential and authenticated
+against quantum adversaries (\cref{sec:kdf}).}
+\label{fig:arch}
+\end{figure*}
+
+\paragraph{Parties.}
+\Cref{fig:arch} shows four parties. The \emph{fleet root} is an offline ML-DSA-44 key that signs one
+epoch header per epoch. The \emph{fleet authority} decides which operator may command which robot,
+builds the epoch tree, keeps each robot's 32-byte master key $\Kr$ in a hardware security module, and
+derives session keys for operators. An \emph{operator} is a console or automated planner that holds
+tickets and session keys. The \emph{robot} is a microcontroller holding its identifier, $\Kr$, the
+root public key, a table of robot-side hazard levels, and a small non-volatile (NV) state block.
+Relays carry traffic and are untrusted.
+
+\paragraph{Adversary.}
+The adversary controls the radio channel and every relay: it reads, drops, delays, reorders, replays
+and injects frames, and it can power-cycle robots it can physically reach without opening them. It
+may have a cryptographically relevant quantum computer, so it breaks Ed25519, ECDSA and
+discrete-log commitments, and it may have recorded traffic for years. It may corrupt operators and
+learn their session keys, and corrupt robots other than the target. Unless stated otherwise it does
+not corrupt the fleet root, the authority's HSM, or the target robot's key storage and NV state.
+
+\paragraph{Goals.}
+\begin{description}[leftmargin=0.8em,style=unboxed,font=\normalfont\bfseries]
+\item[G1 Possession.] The robot accepts a command only if it was produced by a holder of the session
+key of a ticket that is root-authorized for this robot, unrevoked at the robot, inside its window,
+and bound to the robot's current boot. Holders are the robot, the authority and that ticket's
+operator; G1 does not attribute a command to one of them.
+\item[G2 Scope.] An accepted command's class is in the ticket's scope, its robot-computed hazard is
+at most the ticket's ceiling, and its rate is within the ticket's limit.
+\item[G3 Freshness.] A command is accepted at most once within a boot. After a reboot it is accepted
+only if the new random boot identifier equals the old one; over $b$ boots of one robot the
+probability that any two boot identifiers collide is at most $b^2/2^{129}$.
+\item[G4 Revocation.] A corrupted operator cannot widen its authority. Its authority ends at the
+robot when the robot receives and verifies the ticket's revocation token, and in any case when the
+robot installs the next epoch or the ticket's window ends. With trusted NV state a revocation
+survives reboots.
+\item[G5 Cost.] The per-command robot cost is close to that of a classical MAC, and unauthenticated
+traffic cannot make the robot run more than three signature verifications plus one per minute. G5
+bounds work; it is not an availability guarantee (\cref{sec:admission}).
+\end{description}
+
+\paragraph{Non-goals.}
+Confidentiality (an AEAD can be layered on $\Ks$); availability against a jammer; proof of which
+individual key holder sent a command (\cref{sec:limits}); physical extraction of keys from the
+target robot. The scheme gives no forward secrecy and no post-compromise security: every $\Ks$ of a
+robot is a function of $\Kr$ and public values, so whoever learns $\Kr$ can compute all past and
+future session keys of that robot until it is re-provisioned with a new $\Kr$. Because commands are
+not encrypted, the practical loss is the ability to forge commands, not to read old ones.
+
+\begin{table}[t]
+\centering
+\caption{Key-compromise matrix: what an adversary gains by compromising each component.}
+\label{tab:compromise}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\columnwidth}{@{}lL@{}}
+\toprule
+Compromised & Consequence\\
+\midrule
+One operator & Can use its own tickets' session keys within their scope, hazard, rate and window until revocation or epoch end; cannot widen them.\\
+Relay or radio & Can drop, delay, replay and inject; replays and forgeries are rejected; dropped revocations delay G4 until the next epoch.\\
+One robot (non-target) & Learns that robot's $\Kr$ and can command it; no effect on other robots.\\
+Online authority (HSM) & Can derive session keys for every existing ticket, so it can act as any issued ticket, and can forge boot announcements and prefilter tags; cannot create tickets, widen scopes or add robots to an epoch.\\
+Offline root & Can authorize arbitrary epoch contents; requires root rotation (\cref{sec:lifecycle}).\\
+Target robot NV state & If rolled back: older epochs and cleared revocations may return. Replay of recorded commands is still blocked, because boot identifiers are random and do not depend on NV state.\\
+Authority-to-operator channel & If it is classical only, a recorded handshake later reveals $\Ks$ to a quantum adversary; the channel must be post-quantum (\cref{sec:kdf}).\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\Cref{tab:compromise} summarises the consequence of each compromise. The row that motivates the design
+is the online authority: it can misuse the tickets the root has issued, but it cannot mint new
+authority.
+
+% ----------------------------------------------------------------------
+\section{Design}
+\label{sec:design}
+
+All integers are little-endian; $\|$ is concatenation; $\Hs$ is SHA-256; $\mac(K,m)$ is
+HMAC-SHA256; $\mathsf{Trunc}_{128}$ keeps the first 16 bytes.
+
+\subsection{Encodings}
+
+\paragraph{Epoch header (64 bytes).}
+\enc{"RAE1"} $\|$ fleet id (8) $\|$ epoch $e$ (4) $\|$ start and end (4+4) $\|$ ticket count $N$
+(4) $\|$ depth $d$ (1) $\|$ version (1) $\|$ reserved (2) $\|$ Merkle root (32). The robot requires
+version 1, $1\le N\le 4{,}096$ and $d=\lceil\log_2 N\rceil$, so a header cannot declare a depth
+that admits indices outside the tree, and every index fits the revocation bitmap
+(\cref{sec:persist}).
+
+\paragraph{Ticket (84 bytes).}
+\enc{"RAT1"} $\|$ robot id (8) $\|$ ticket id (4) $\|$ operator id (4) $\|$ scope bitmap over 32
+command classes (4) $\|$ hazard ceiling (1) $\|$ rate in commands per second (1) $\|$ reserved (2)
+$\|$ start and end time (4+4) $\|$ revocation hash $\Hs(\enc{"RAR1"}\|\text{id}\|r)$ (32) $\|$ salt
+(16). The salt stops anyone who sees sibling hashes from confirming guesses about other tickets.
+$N$ counts tickets, not robots: a robot may hold several tickets, one per operator role. Ticket
+identifiers are unique within an epoch; the authority enforces this when it builds the tree, and the
+robot refuses a second leaf that reuses an installed identifier (\cref{sec:procs}).
+
+\paragraph{Tree.}
+Leaf $i$ is $L_i=\Hs(\texttt{0x00}\|i\|T_i)$ with $i$ as a 4-byte integer; inner nodes are
+$\Hs(\texttt{0x01}\|L\|R)$; positions $N\le i<2^d$ hold $\Hs(\texttt{0x02}\|i)$. The robot requires
+$0\le i<N$ and a path of exactly $d$ siblings. Binding $i$ into the leaf means a ticket has exactly
+one valid position.
+
+\paragraph{Command.}
+On the wire: ticket id (4) $\|$ counter (4) $\|$ class (1) $\|$ declared hazard (1) $\|$ length $\ell$
+(2) $\|$ data ($\ell\le 200$) $\|$ tag (16). The tag covers the canonical encoding
+\begin{align*}
+C = {}&\enc{"RAC1"}\,\|\,\text{ver}\,\|\,\text{fleet}\,\|\,e\,\|\,\text{robot}\,\|\,\beta\,\|\\
+      &\text{ticket}\,\|\,\text{ctr}\,\|\,\text{class}\,\|\,\text{hazard}\,\|\,\ell\,\|\,\text{data},\\
+\tau = {}&\mathsf{Trunc}_{128}\bigl(\mac(\Ks, C)\bigr),
+\end{align*}
+where $\beta$ is the robot's 16-byte boot identifier. The fleet id, epoch, robot id and $\beta$ are
+not transmitted; the robot supplies them from its state. Every field that a check depends on is
+therefore authenticated, including the counter, class, declared hazard and length, and a command
+cannot be moved between fleets, epochs, robots or boots. \Cref{tab:encoding} gives the byte layout;
+Appendix A gives a test vector computed by an independent implementation and accepted by the C
+module.
+
+\begin{table}[t]
+\centering
+\caption{Canonical command encoding $C$ (53 bytes plus data).}
+\label{tab:encoding}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rrll@{}}
+\toprule
+Offset & Bytes & Field & Source\\
+\midrule
+0 & 4 & \enc{"RAC1"} & constant\\
+4 & 1 & version (1) & constant\\
+5 & 8 & fleet id & robot state\\
+13 & 4 & epoch $e$ & robot state\\
+17 & 8 & robot id & robot state\\
+25 & 16 & boot id $\beta$ & robot state\\
+41 & 4 & ticket id & wire\\
+45 & 4 & counter & wire\\
+49 & 1 & class & wire\\
+50 & 1 & declared hazard & wire\\
+51 & 2 & length $\ell$ & wire\\
+53 & $\ell$ & data & wire\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Key derivation}
+\label{sec:kdf}
+For the ticket at index $i$ of epoch $e$,
+\[
+\Ks = \mac\bigl(\Kr,\ \enc{"RAK1"}\,\|\,\text{fleet}\,\|\,e\,\|\,\beta\,\|\,L_i\bigr).
+\]
+The same expression is used by the robot, the authority, the security argument, the code and the
+test vector. $\beta$ is not secret, but the authority must learn it reliably, so after each boot the
+robot sends the 44-byte announcement
+\begin{align*}
+A_\beta &= \text{robot}\,\|\,\beta\,\|\,t\,\|\,\mathsf{Trunc}_{128}\bigl(\mac(\Kr, m_\beta)\bigr),\\
+m_\beta &= \enc{"RAB1"}\,\|\,\text{fleet}\,\|\,\text{robot}\,\|\,\beta\,\|\,t,
+\end{align*}
+where $t$ is the larger of the robot's clock and its NV time floor. The authority accepts it only if
+the tag verifies and $t$ is later than the last announcement it accepted from that robot, so a
+forged or replayed announcement cannot point operators at a wrong or old boot (\cref{tab:suite},
+A01 to A06). A forged announcement could at worst make operators derive useless keys; the check
+removes that denial of service and gives the authority an authenticated reboot log.
+
+The authority derives $\Ks$ for the operator only if the ticket is in the current epoch and not
+revoked, and delivers it over a channel that must be confidential and authenticated against quantum
+adversaries, because a recorded classical exchange would later reveal $\Ks$. Concretely: TLS~1.3
+with a hybrid key exchange \cite{rfc9954}, using a PQ/T hybrid group such as X25519MLKEM768
+\cite{rfc10024}, gives post-quantum confidentiality against recording. Hybrid key exchange alone does
+not make the handshake's authentication post-quantum; if the adversary may hold a quantum computer
+while the system runs, both ends must also authenticate with post-quantum credentials, either
+ML-DSA certificates or an external pre-shared key provisioned out of band and combined with the hybrid
+exchange.
+
+\subsection{Time}
+\label{sec:time}
+Ticket and epoch windows are absolute times in fleet seconds. The robot therefore needs a trusted
+clock: a battery-backed real-time clock set at provisioning, with drift covered by slack the
+authority adds to every window (at 20\,ppm, about 0.6\,s per eight-hour epoch). The robot fails
+closed on any reading earlier than the last one it saw in this boot or earlier than a time floor
+committed to NV state at each epoch install. A robot without a trusted clock cannot enforce absolute
+windows; it can still enforce epoch rollover, revocation and boot binding, and we treat that mode
+as weaker rather than equivalent.
+
+\subsection{Robot procedures}
+\label{sec:procs}
+
+\paragraph{Boot.}
+The robot sets $\beta$ to 16 fresh bytes from a health-tested hardware random number generator,
+with or without trusted NV state, and sends the boot announcement (\cref{sec:kdf}). With trusted NV
+state it also increments and commits a boot counter, which is used for monitoring only. RAM state,
+including installed tickets and counters, starts empty. A random $\beta$ makes reboot freshness
+independent of NV state, so an NV rollback cannot bring back an old $\beta$. A platform without a
+usable hardware generator can instead set $\beta=\mathsf{Trunc}_{128}(\mac(\Kr,\enc{"RAB0"}\|n))$
+for a boot counter $n$ in rollback-protected NV state; freshness then depends on that counter again.
+
+\paragraph{Epoch install.}
+The robot checks the magic value, version, fleet, $N$ and $d$, rejects an epoch below the committed
+highest epoch, rejects an epoch not above the one already installed in this boot, and rejects an
+expired header. Unless the header carries a valid prefilter tag, it then spends a token from the
+admission bucket (\cref{sec:admission}); in both cases it verifies the root signature. It commits the
+new highest epoch and time floor to NV state \emph{before} using the epoch, and installs nothing if the
+commit fails. On success it stores the root and window and clears all ticket slots; moving to a newer
+epoch also clears the revocation bitmap, because the authority omits revoked tickets from new trees.
+
+\paragraph{Ticket install.}
+The robot checks that the ticket names it and that $i<N$, recomputes the path to the root and compares
+it in constant time, checks that the ticket's window lies inside the epoch and has not ended, and
+checks bit $i$ of the NV revocation bitmap. Each slot stores the leaf hash $L_i$. Re-installing the
+same leaf returns the existing slot unchanged, so counters, rate state and revocation flags cannot
+be reset by re-installation; a \emph{different} leaf that reuses an installed ticket identifier is
+refused with \textsc{Conflict} (T14). This keeps slot lookup by identifier unambiguous even if the
+authority errs, and stops a second ticket from inheriting the first one's slot. The robot then
+derives $\Ks$.
+
+\begin{algorithm}[t]
+\caption{Robot: accept a command}
+\label{alg:cmd}
+\small
+\begin{algorithmic}[1]
+\Require state $S$, wire message $m$, time $t$
+\If{an NV write failed in this boot} \Return \textsc{Persist} \EndIf
+\If{$t$ earlier than last time or NV time floor} \Return \textsc{Clock} \EndIf
+\State parse $(\mathit{id},c,\mathit{cls},h_d,\ell,\mathit{data},\tau)$; check lengths
+\State $T \gets S.\mathit{slot}[\mathit{id}]$ \Comment{\textsc{Unknown} if absent}
+\If{$T.\mathit{revoked}$} \Return \textsc{Revoked} \EndIf
+\If{$t \notin [T.\mathit{start}, T.\mathit{end})$} \Return \textsc{NotYet}/\textsc{Expired} \EndIf
+\State $C\gets$ canonical encoding of $m$ with $S.\mathit{fleet},S.e,S.\mathit{rid},S.\beta$
+\If{$\tau \neq \mathsf{Trunc}_{128}(\mac(T.\Ks, C))$} \Return \textsc{Tag} \EndIf
+\If{$\mathit{cls}\notin T.\mathit{scope}$} \Return \textsc{Scope} \EndIf
+\If{$\max(h_d, h_{\text{rob}}(\mathit{cls},\mathit{data})) > T.\mathit{hazard}$} \Return \textsc{Hazard} \EndIf
+\If{$c \le T.\mathit{ctr}$} \Return \textsc{Replay} \EndIf
+\If{ticket or robot-wide rate exceeded in second $t$} \Return \textsc{Rate} \EndIf
+\State $T.\mathit{ctr}\gets c$; \Return \textsc{OK}
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Command.}
+\Cref{alg:cmd} gives the order of checks: structure first, then the tag in constant time, and only
+then the fields the tag protects. Counters strictly increase per ticket within a boot. Strict ordering
+has an operational cost: on a link that reorders or retransmits, a command that arrives after a
+later-numbered one is rejected (C19) and must be re-sent with a new counter. Operators should
+therefore send safety-relevant commands as idempotent set-points that the next command supersedes,
+not as increments. A link that reorders often can use an IPsec-style anti-replay window: the robot
+keeps the highest counter and a 32- or 64-bit bitmap of recent counters and accepts each counter
+once, at the cost of a few bytes per slot. We implement strict ordering only. Besides the per-ticket
+limit, the robot enforces a robot-wide limit of 50 accepted commands per second across all tickets
+(C29), so several tickets cannot together exceed what the actuator layer is designed for.
+
+\subsection{Robot-side hazard policy}
+\label{sec:hazard}
+A compromised operator could declare a dangerous command harmless, so the robot never lowers a hazard
+on the operator's word. The effective hazard is
+\[
+h_{\text{eff}} = \max\bigl(h_{\text{declared}},\ h_{\text{base}}[\text{class}],\ f(\text{class},\text{data})\bigr),
+\]
+where $h_{\text{base}}$ is a per-class table provisioned with the robot and $f$ evaluates the command's
+data. Our implementation uses one example rule: for velocity set-points, a commanded speed above
+150\,cm/s raises the hazard to at least 2 and above 300\,cm/s to 3. The robot accepts only if
+$h_{\text{eff}}$ does not exceed the ticket's ceiling. Hazard that depends on the robot's physical
+context (people nearby, payload, terrain) belongs to the robot's local safety layer; cryptography
+guarantees only that the ceiling and the inputs to $f$ are the ones the root and the operator
+committed to.
+
+\subsection{Persistent state and reboot}
+\label{sec:persist}
+The NV block holds the highest installed epoch, the boot counter, the time floor and a revocation
+bitmap with one bit per ticket index of the current epoch: 4{,}096 bits, or 512 bytes, which is why
+$N\le 4{,}096$ and $d\le 12$. A fixed-length list of revoked identifiers would either
+cap revocations per epoch or stop persisting them silently; the bitmap has neither problem (R05 and
+R06 revoke twenty tickets and check all of them after a reboot). The block is written at boot, at epoch
+install and at revocation, never on the per-command path, which keeps flash wear independent of
+command rate. The platform must commit it atomically (for example two alternating copies with a
+sequence number) and protect it against rollback (a secure element, a monotonic counter, or flash an
+attacker cannot rewrite).
+
+\paragraph{Fail closed.}
+If a commit fails, the module keeps the previous durable content and enters a fail-closed state for
+the rest of the boot: every later epoch install, ticket install and command returns \textsc{Persist}
+(R08 to R11). A revocation that could not be made durable is still enforced in RAM, but the robot stops
+accepting commands, because after the next reboot it could not prove the ticket revoked. An epoch whose
+commit fails is not installed, so the highest committed epoch never runs ahead of what the robot uses
+(R12). Recovery needs a reboot with working storage, after which the authority re-sends any revocation
+issued in the failed boot.
+
+\paragraph{Reboot.}
+Reboot safety does not depend on persisting counters. Because $\beta$ enters both $\Ks$ and $C$, a
+command recorded before a reboot fails the tag check after it, whatever its counter, unless the two
+random boot identifiers coincide (\cref{tab:suite}, B08 and N02). After reboot the robot re-installs the current epoch (one signature
+verification) and its tickets, and operators fetch new session keys for the announced $\beta$. The
+authority refuses keys for revoked tickets and old epochs, so revocation and epoch rollover survive
+even a robot that lost its NV state; NV state makes them hold without the authority's cooperation.
+
+\subsection{Revocation}
+Each ticket commits to $\Hs(\enc{"RAR1"}\|\text{id}\|r)$. Publishing the 32-byte preimage $r$ revokes the
+ticket at every robot that receives it; any relay may carry it. Revocation takes effect when the token
+reaches the robot; an adversary that drops tokens delays it until the next epoch install or the end of
+the ticket's window. The robot sets the ticket's bit in the NV bitmap, indexed by the ticket's tree
+position rather than its identifier, so the bitmap has a fixed size and needs no search.
+
+\subsection{Admission control and slots}
+\label{sec:admission}
+Ordinary command flooding costs the robot one HMAC per forged command. Epoch installation is the
+expensive path: each forged header with a fresh epoch number would cost one signature verification.
+The robot therefore keeps a bucket of three verification attempts that refills by one every 60\,s of
+robot time; when it is empty, headers are rejected without verification. This bounds CPU work (G5),
+and it does nothing for availability: an adversary that keeps sending forged headers spends every
+refilled token, and a legitimate header that arrives between refills is rejected each time. E12 runs
+this attack for one hour; all 60 legitimate attempts are refused. A single burst only delays a header by
+one refill period (E09 to E11); a sustained flood delays it without bound.
+
+\paragraph{Prefilter.}
+To separate the two, the authority may attach to each epoch header a per-robot prefilter tag
+$\mathsf{Trunc}_{128}(\mac(\Kr,\enc{"RAE2"}\|\text{robot}\|\Hs(\text{hdr})))$, 16 bytes per robot per
+epoch, carried by the same untrusted relays. A header with a valid tag skips the bucket; the signature
+is still verified, so the tag adds no authority (E14). Without $\Kr$ the adversary cannot produce a
+valid tag, so during the same flood a prefiltered header is installed at once (E15), while a tag made
+with another robot's key does not help (E13). Checking the tag costs one SHA-256 of the header and one
+HMAC, about 20{,}900 instructions, which an adversary can force per forged header; that is about 1\%
+of a signature verification. The prefilter does not stop a jammer, and it moves no trust: the
+authority already holds $\Kr$.
+
+The robot has eight ticket slots. An installed slot is reclaimed only if its ticket has expired or is
+revoked; otherwise a new ticket is refused. Because every installable ticket is root-authorized for
+this robot, slot exhaustion requires the authority to issue more live tickets for one robot than it
+has slots, which the authority's issuance policy forbids. Reclaiming only dead slots means no ticket
+can return with a reset counter.
+
+\subsection{Lifecycle and key management}
+\label{sec:lifecycle}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize,
+  st/.style={draw,rounded corners=2pt,align=center,minimum height=12mm,text width=17mm,inner sep=2pt},
+  arr/.style={-{Stealth[length=2mm]},thick}]
+\node[st,fill=pq!10,draw=pq!70!black] (s1) {1 Provision\\$\Kr$, root key, hazard table};
+\node[st,fill=pq!10,draw=pq!70!black,right=3mm of s1] (s2) {2 Epoch\\root signs header};
+\node[st,fill=ch!8,draw=ch!70!black,right=3mm of s2] (s3) {3 Tickets\\tree, paths};
+\node[st,fill=ch!8,draw=ch!70!black,right=3mm of s3] (s4) {4 Operator key\\$\Ks$ for $\beta$};
+\node[st,fill=gr!10,right=3mm of s4] (s5) {5 Commands\\tag per command};
+\node[st,fill=gr!10,right=3mm of s5] (s6) {6 State\\RAM counters, NV epoch};
+\node[st,fill=cl!8,draw=cl!70!black,right=3mm of s6] (s7) {7 Revocation\\token, NV bitmap};
+\node[st,fill=cl!8,draw=cl!70!black,right=3mm of s7] (s8) {8 Rollover\\next epoch};
+\node[st,fill=cl!8,draw=cl!70!black,below=7mm of s5] (s9) {9 Reboot\\new $\beta$, re-install};
+\foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5,s5/s6,s6/s7,s7/s8} \draw[arr] (\a) -- (\b);
+\draw[arr] (s8.north) -- ++(0,4mm) -| node[above,pos=0.25]{repeat each epoch} (s2.north);
+\draw[arr] (s6.south) |- (s9.east);
+\draw[arr] (s9.west) -| (s3.south);
+\end{tikzpicture}
+\caption{Protocol lifecycle. Steps 2 to 8 repeat every epoch; a reboot (9) returns the robot to
+ticket installation with a new boot identifier, after which operators need new session keys.}
+\label{fig:lifecycle}
+\end{figure*}
+
+\paragraph{Offline-root approval.}
+The root signature is meaningful only if the root checks what it signs. For each epoch the authority
+produces a ticket manifest listing every ticket with its index, salt and revocation hash. An
+independent policy check, run by a different person or machine from the one that built the manifest,
+verifies that every ticket names a provisioned robot, that scopes and hazard ceilings stay within the
+operator's role, that no robot receives more live tickets than it has slots, that identifiers are
+unique and that $N\le 4{,}096$. The offline signer then recomputes the Merkle root from the approved
+manifest, compares it with the header, and signs only on a match. The signed header and manifest are
+archived together, so an auditor can later reconstruct every ticket the root authorized. Without
+this step a compromised online authority could submit a tree with extra tickets and the offline root
+would sign it.
+
+\Cref{fig:lifecycle} shows the lifecycle. At provisioning the robot receives $\Kr$, the root public
+key, its hazard table and an initialised NV block, in a controlled facility. The root public key is
+the robot's trust anchor. To rotate it, the old root signs a handover record naming the new public key
+and the first epoch it governs; the robot verifies it like an epoch header and commits the new key to
+NV state. Emergency replacement after root compromise cannot be authenticated by the compromised key
+and requires re-provisioning or a second, independently held recovery key provisioned at
+manufacture. Algorithm migration uses the same handover record. We specify but have not implemented
+handover. Operators authenticate to the authority with their own credentials; a lost operator device
+is handled by revoking that operator's tickets.
+
+\subsection{Transport framing}
+\label{sec:framing}
+Relays, bridges and gateways that parse a protocol and re-serialize it at the frame boundary silently
+drop bytes appended after the frame, so a tag placed there is stripped without any error, as
+Bezerra's draft demonstrates for MAVLink, ROS~2 and CAN stacks \cite{bezerra-relay}. \ra{} therefore
+always carries the whole command, including the 16-byte tag, \emph{inside} the protocol's payload
+(\cref{tab:framing}). Any relay that forwards the message forwards the tag; a relay that drops the
+message causes a loss of availability, not an authentication bypass. Large baseline signatures that
+must be fragmented carry a 4-byte application fragment header (message id, index, count) in every
+fragment, and the link model counts it (\cref{sec:links}).
+
+\begin{table}[t]
+\centering
+\caption{Where the 60-byte command (12-byte header, 32-byte data, 16-byte tag) is carried. In every
+case the tag is part of the payload, never trailing bytes after it.}
+\label{tab:framing}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\columnwidth}{@{}lL@{}}
+\toprule
+Transport & Carrier of the command\\
+\midrule
+MAVLink v2 & Payload of a dedicated custom message id; the optional 13-byte MAVLink signing block is separate and unused by \ra{}.\\
+IEEE 802.15.4 & Application payload of one MAC frame (114 bytes available in our model).\\
+Raw LoRa PHY & PHY payload of one packet (up to 255 bytes).\\
+ROS~2 / DDS & A \texttt{uint8} sequence field of the command's IDL message type, so bridges copy it as data.\\
+CAN & ISO-TP payload: one CAN~FD frame (64-byte data field), or a segmented ISO-TP transfer of 9 frames on classical CAN.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ----------------------------------------------------------------------
+\section{Design Alternatives and Trust Trade-offs}
+\label{sec:alternatives}
+
+An obvious question is why \ra{} needs a public-key root and a Merkle tree at all, when symmetric
+tickets under $\Kr$ would also authenticate commands with one MAC. \Cref{tab:alternatives} compares the
+options.
+
+\begin{table}[t]
+\centering
+\caption{Design alternatives for robot command authorization.}
+\label{tab:alternatives}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabularx}{\columnwidth}{@{}lLLL@{}}
+\toprule
+Design & Robot cost & Advantage & Weakness\\
+\midrule
+Per-command ML-DSA & one PQ verify per command & publicly verifiable, attributable commands & 2.4\,KB per command; slow on narrow links\\
+Symmetric tickets under $\Kr$ & one MAC per command & simple; quantum-resistant & online authority alone can mint any authority\\
+ML-KEM + signed ticket & PQ verify and KEM per ticket & authority need not hold $\Kr$ & KEM code, keys and ciphertexts on robot\\
+\ra{} & PQ verify per epoch, path per ticket, MAC per command & authority to issue separated from key derivation & authority HSM holds every $\Kr$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The argument for \ra{} is a separation of powers, not stronger symmetric cryptography. The offline
+root decides which tickets exist; the online authority only derives keys for those tickets. With
+symmetric tickets alone, whoever controls the online authority can create a ticket with any scope and
+hazard ceiling for any robot. Under \ra{} the same compromise lets the attacker use tickets that were
+issued, within their limits, but not create new ones. Moving the root offline is the change that
+makes the online system less valuable to attack.
+
+\paragraph{What the Merkle tree is for.}
+\Cref{tab:fleet} shows that one robot downloads slightly more with the tree than with its own signed
+certificate. The tree is therefore not a per-robot bandwidth saving. Its benefits are at the issuer
+and on shared media: the offline root signs once per epoch instead of once per ticket, which matters
+when signing is a manual ceremony; the signature crosses a broadcast or mesh link once; and a ticket
+left out of the next tree simply ceases to exist.
+
+\paragraph{Why not Verkle commitments.}
+A commitment in this position must stay binding against the adversary of \cref{sec:model}. KZG and
+Pedersen commitments are binding under discrete-logarithm-type assumptions, which Shor's algorithm
+removes \cite{shor1994}. An adversary who computes discrete logarithms in the commitment group can
+open a commitment to a ticket of its choosing, and the root signature over the commitment would not
+help. A Merkle tree over SHA-256 is binding as long as SHA-256 resists collisions. The price is
+$32d$ bytes per opening: 256 bytes for 256 tickets and 384 bytes for 4{,}096, small next to the
+2{,}420-byte signature.
+
+\paragraph{Why not a stateful hash-based root.}
+LMS and XMSS \cite{rfc8554,rfc8391}, approved by NIST SP~800-208 \cite{sp800208}, rest only on hash
+functions, verify with on the order of a thousand hash calls, depending on parameters, and need little stack. An offline root that signs once
+per epoch uses few signatures over its life, which suits a stateful scheme. The risk is operational:
+reusing a one-time key after a crash or a backup restore breaks security, and SP~800-208 requires
+state management in hardware modules. We use ML-DSA-44 because it is stateless and widely deployed,
+and we evaluate SLH-DSA as the stateless hash-based option. The robot module is agnostic to the root
+algorithm, so an LMS root is a configuration choice that we have not implemented or measured.
+
+\paragraph{Why not ML-KEM.}
+Transporting $\Ks$ with ML-KEM \cite{fips203}, as Bezerra's draft does \cite{bezerra-anchors},
+would let the authority forget $\Kr$ but put KEM code, a decapsulation key and a 768-byte
+ML-KEM-512 ciphertext per ticket on the robot. We chose key derivation and state the cost as a trust
+assumption (\cref{tab:compromise}); fleets that will not accept it should use the KEM variant.
+
+% ----------------------------------------------------------------------
+\section{Security Analysis}
+\label{sec:security}
+
+\begin{assumption}[Primitives]
+\label{as:prim}
+(i) ML-DSA-44 is existentially unforgeable under chosen-message attack against quantum adversaries.
+(ii) HMAC-SHA256 keyed with a uniformly random 256-bit key is a PRF \cite{bellare2006hmac}, and hence a
+MAC whose 128-bit truncation is unforgeable. (iii) SHA-256 is collision resistant at the level of NIST
+security category~2 (see below). (iv) The robot's random number generator outputs uniform, independent
+16-byte boot identifiers.
+\end{assumption}
+
+\begin{assumption}[System]
+\label{as:sys}
+The root key, the authority's HSM and the target robot's $\Kr$ are not compromised; the
+authority-to-operator channel is authenticated and confidential against quantum adversaries; the
+robot's clock and NV state behave as specified in \cref{sec:time,sec:persist}.
+\end{assumption}
+
+The proposition below concerns the ML-DSA-44 configuration. The Ed25519 builds in \cref{sec:eval} are
+performance baselines and give no security against quantum adversaries.
+
+\begin{proposition}[Command unforgeability]
+Let $\mathcal{A}$ make at most $q$ command submissions to the target robot and see arbitrary commands
+from honest operators. The probability that the robot returns \textsc{OK} for a command whose encoding
+$C$ (which includes the current $\beta$) was never tagged by a holder of the corresponding $\Ks$ is at
+most
+\[
+\varepsilon_{\text{sig}} + \varepsilon_{\text{cr}} + n_t\,\varepsilon_{\text{prf}}^{\Kr} +
+n_k\,\varepsilon_{\text{prf}}^{\Ks} + q\,2^{-128},
+\]
+where $n_t$ is the number of derived session keys and $n_k$ the number of tickets $\mathcal{A}$ attacks.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+We use a sequence of games. \emph{Game 0} is the real system. \emph{Game 1} aborts if an epoch header
+not signed by the root is accepted; the difference is $\varepsilon_{\text{sig}}$ by
+\cref{as:prim}(i). \emph{Game 2} aborts if a ticket is installed that the authority did not place
+at the presented index. Such a ticket yields a path to an honestly computed root that differs from
+the honest path; at the first level where the two paths agree, the two different inputs with the same
+domain prefix form a SHA-256 collision. Index binding in $L_i$ and the prefixes rule out a leaf
+posing as an inner node or the same leaf at two positions, so the difference is
+$\varepsilon_{\text{cr}}$. \emph{Game 3} replaces every $\Ks=\mac(\Kr,\cdot)$ with an independent
+uniform key. The derivation inputs are distinct across fleet, epoch, boot and leaf (boots are distinguished by
+$\beta$; a repeated $\beta$ is the collision event of G3, not a forgery of a fresh $C$), so this is a
+hybrid over the $n_t$ derivations, each bounded by the PRF advantage against HMAC keyed with $\Kr$.
+\emph{Game 4} replaces each $\mac(\Ks,\cdot)$ with a random function; the difference is
+$n_k\varepsilon_{\text{prf}}^{\Ks}$. In Game 4 a tag on a fresh $C$ is a uniform 128-bit string, so
+each of the $q$ submissions succeeds with probability $2^{-128}$.
+\end{proof}
+
+\paragraph{Consequences for the goals.}
+G1 follows from the proposition: an accepted command was tagged by a holder of a valid $\Ks$, and $\Ks$
+is bound to this robot, epoch and boot through the derivation, and $C$ binds them again. G2 holds
+because scope, ceiling and rate come from an authenticated ticket, and the hazard checked is computed
+by the robot from authenticated fields. G3 holds within a boot by the strict counter, checked after
+the tag so a forgery cannot advance it. Across boots a recorded command can verify only if the new
+$\beta$ equals an old one; by \cref{as:prim}(iv) and the birthday bound this happens for some pair among
+$b$ boots with probability at most $b^2/2^{129}$, for example below $2^{-89}$ for a million boots. G4
+holds because a corrupted operator cannot produce a different leaf under the same root (Game 2) or
+reuse an installed identifier with a different leaf (\textsc{Conflict}), and its keys stop working
+at the robot when the slot is revoked or the epoch changes; the bitmap and the fail-closed rule make
+the revocation survive reboots whenever the robot keeps accepting commands. G5 is
+\cref{sec:admission}; a valid prefilter tag requires a MAC forgery under $\Kr$.
+
+\paragraph{Merkle assumption and quantum collisions.}
+For honestly built trees, second-preimage resistance of SHA-256 would suffice; we state collision
+resistance because it also covers an authority that constructs trees adversarially. Collision
+resistance is the weaker property against quantum adversaries: the Brassard--H{\o}yer--Tapp algorithm
+finds collisions in an $n$-bit hash with about $2^{n/3}$ quantum queries \cite{bht1998}, about $2^{85}$
+for SHA-256, compared with $2^{128}$ classically. That query count assumes a large quantum memory and
+ignores its cost, and whether BHT beats parallel classical collision search in practice is debated, but
+we do not rely on that debate. NIST defines security category~2 as at least as hard as finding a
+collision in a 256-bit hash such as SHA-256 \cite{nistcfp2016}, and ML-DSA-44 targets category~2
+\cite{fips204}. A SHA-256 Merkle tree therefore matches the security category of the root that signs
+it; it does not raise the system above category~2, and it does not lower it. A fleet that needs
+category~5 should change both: an ML-DSA-87 root and 384- or 512-bit node hashes, at 16 to 32 more
+bytes per path level.
+
+\paragraph{What the analysis does not cover.}
+It is a game-based sketch, not a machine-checked proof. It assumes the C implementation matches the
+specification, which the test suite and test vector support but do not prove. Side channels and fault
+injection are out of scope.
+
+% ----------------------------------------------------------------------
+\section{Implementation and Method}
+\label{sec:impl}
+
+\paragraph{Robot module.}
+The robot side is about 310 lines of C99 with no heap and no floating point. SHA-256 is a compact
+FIPS~180-4 implementation \cite{fips180}; HMAC follows RFC~2104 \cite{rfc2104}. Root signatures use the
+PQClean reference implementations of ML-DSA-44 and SLH-DSA-SHA2-128s \cite{pqclean} or Monocypher~4
+for Ed25519 \cite{monocypher}, selected at compile time. The NV block is a plain structure that the
+platform commits; the module counts commits, and a test hook makes commits fail so that the
+fail-closed path can be exercised.
+
+\paragraph{Evaluation by Cortex-M4-targeted emulation.}
+We compile with \texttt{clang -O2} for \texttt{thumbv7em} (\texttt{-mcpu=cortex-m4}, soft float, no
+libc, section garbage collection), link with \texttt{ld.lld}, and execute the binary in the Unicorn
+emulator \cite{unicorn} on inputs produced by the ground code. We report \emph{instruction counts},
+obtained with a per-instruction hook, and peak stack, obtained by painting the stack. These are not
+measurements on a physical microcontroller. We convert counts to \emph{estimated} time at 168\,MHz with
+a bracket of 1.0 to 1.5 cycles per instruction. The lower end corresponds to the single-cycle data
+processing and multiply instructions of the Cortex-M4; the upper end allows for two-cycle loads,
+branch refills and the remaining cases listed in the processor's timing tables \cite{cortexm4trm}.
+The bracket does not capture flash wait states, memory placement, interrupts or bus contention, so a
+measured cycle count on a board may fall outside it. Robot-side ML-DSA signing uses the deterministic
+variant allowed by FIPS~204, checked against the host verifier, and we report its distribution over
+25 messages.
+
+\paragraph{Ground side, tests and artifact.}
+A Python module builds keys, trees, tickets and commands; a host build of the same C file is loaded
+with \texttt{ctypes} for the protocol suite. Appendix A gives a test vector; the artifact contains all
+scripts, per-case results, and a script that checks every number quoted in this paper.
+
+% ----------------------------------------------------------------------
+\section{Evaluation}
+\label{sec:eval}
+
+\subsection{Robot-side cost}
+
+\begin{table}[t]
+\centering
+\caption{Robot-side cost, instruction-counted on an emulated Cortex-M4 (reference C, \texttt{clang -O2}).
+Time is an estimate at 168\,MHz for 1.0 to 1.5 cycles per instruction.}
+\label{tab:mcu}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\columnwidth}{@{}Lrrr@{}}
+\toprule
+Operation & Instr. & est.\ ms & Stack\,B\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Per command}}\\
+Command, 32\,B data & 17{,}552 & 0.10--0.16 & 1{,}012\\
+Command, 200\,B data & 27{,}250 & 0.16--0.24 & 1{,}012\\
+Reject forged tag & 17{,}490 & 0.10--0.16 & 1{,}012\\
+Ed25519 verify (baseline) & 1{,}875{,}886 & 11.2--16.7 & 2{,}172\\
+ML-DSA-44 verify & 2{,}019{,}182 & 12.0--18.0 & 36{,}076\\
+SLH-DSA-128s verify & 7{,}141{,}434 & 42.5--63.8 & 2{,}000\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Per boot, epoch, ticket or revocation}}\\
+Boot (state set-up) & 9{,}194 & 0.05--0.08 & --\\
+Boot announcement & 14{,}251 & 0.08--0.13 & --\\
+Epoch, ML-DSA-44 root & 2{,}020{,}967 & 12.0--18.0 & 36{,}116\\
+Epoch, with prefilter tag & 2{,}041{,}862 & 12.2--18.2 & 36{,}116\\
+Ticket, $N{=}1$ & 26{,}211 & 0.16--0.23 & 1{,}036\\
+Ticket, $N{=}256$ & 84{,}716 & 0.50--0.76 & 1{,}036\\
+Ticket, $N{=}4{,}096$ & 113{,}964 & 0.68--1.02 & 1{,}036\\
+Revocation token & 3{,}945 & 0.02--0.04 & --\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Robot-side signing (telemetry)}}\\
+Ed25519 sign (baseline) & 675{,}540 & 4.0--6.0 & 1{,}596\\
+ML-DSA-44 sign (median/25) & 5{,}630{,}137 & 33.5--50.3 & 51{,}852\\
+ML-DSA-44 sign (max/25) & 18{,}229{,}821 & 108.5--162.8 & 51{,}852\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\Cref{tab:mcu} lists the results. \emph{Per-command cost drops by two orders of magnitude.} Accepting a
+command with 32 bytes of data costs 17{,}552 instructions, against 2{,}019{,}182 for one ML-DSA-44
+verification, a factor of 115, and 7.14 million for SLH-DSA-SHA2-128s, a factor of 407. The cost is
+dominated by the SHA-256 compressions in HMAC; the 41-byte canonical prefix adds one compression
+compared with tagging the wire bytes alone, and cost steps with the number of 64-byte blocks rather
+than growing smoothly with the data length. A forged command costs the same as a valid one, so
+command-path flooding is bounded by one HMAC per frame; the epoch path is bounded separately by the
+admission bucket.
+
+\emph{Ticket install grows by about 7{,}300 instructions per tree level}, from 26{,}211 for a single
+ticket to 113{,}964 for 4{,}096 tickets, under 1.1\,ms. The prefilter check adds about 20{,}900
+instructions to an epoch install, about 1\% of the signature verification. \emph{Memory, not time, limits ML-DSA on small
+parts.} The reference verifier needs 36\,KB of stack and the signer 52\,KB. A device with 32\,KB of RAM
+cannot run the reference verifier at all, whatever the application does; it needs a stack-reduced
+implementation (below) or an SLH-DSA root (2\,KB of stack, 3.5 times the time). A 64\,KB part can
+run the reference verifier only if the application yields most of its RAM during epoch installation;
+128\,KB parts such as the STM32F4 run it without special arrangements. The verify-only ML-DSA build is
+22{,}244 bytes of code, 1{,}512 of constants and 2{,}064 of static data. Robot-side ML-DSA signing,
+needed only if the robot signs its own telemetry, varies widely because of rejection sampling: over 25
+messages the fastest took 2.84 million instructions and the slowest 18.2 million.
+
+\paragraph{External reference: pqm4.}
+The pqm4 project publishes cycle counts measured on a Cortex-M4 board \cite{pqm4,pqm4bench}. For
+ML-DSA-44 verification its table lists 2{,}063{,}096 cycles with 36{,}308 bytes of memory for the
+portable \texttt{clean} code, 1{,}421{,}623 cycles with 8{,}912 bytes for the assembly-optimised
+\texttt{m4f} code, and 2{,}873{,}608 cycles with 2{,}584 bytes for the stack-optimised \texttt{m4fstack}
+code (accessed December 2026). These are measured cycles from a different build and harness, so they
+are not directly comparable with our instruction counts; they indicate that the stack-optimised
+verifier would fit a 32\,KB part at about 1.4 times the cycles of the \texttt{clean} code, and that
+the optimised verifier is about 30\% faster.
+
+\subsection{Link budget}
+\label{sec:links}
+
+\begin{table}[t]
+\centering
+\caption{Link models. 802.15.4 and SiK: payload per frame and per-frame overhead. LoRa: raw PHY
+(no LoRaWAN MAC), SX127x time-on-air with BW 125\,kHz, CR 4/5, 8-symbol preamble, explicit header,
+CRC on, low-data-rate optimisation off. Fragmented messages carry a 4-byte fragment header per frame.
+ACKs, CSMA back-off and turnaround are ignored.}
+\label{tab:links}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{@{}lrrL@{}}
+\toprule
+Link & Rate & Payload & Overhead\\
+\midrule
+802.15.4 \cite{ieee802154} & 250\,kbit/s & 114\,B & 19\,B/frame\\
+SiK + MAVLink v2 \cite{siktelemetry} & 64\,kbit/s & 255\,B & 12\,B/frame\\
+LoRa SF7, raw PHY \cite{sx1276} & 5.5\,kbit/s & 255\,B & ToA formula\\
+LoRa SF10, raw PHY \cite{sx1276} & 0.98\,kbit/s & 255\,B & ToA formula\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=58mm,
+  ybar, bar width=4.2pt,
+  ymode=log, log origin=infty, ymin=1, ymax=2e5,
+  ylabel={airtime per command (ms)}, ylabel style={font=\small},
+  symbolic x coords={154,SiK,SF7,SF10},
+  xticklabels={802.15.4,SiK/MAVLink,LoRa SF7,LoRa SF10},
+  xtick=data, tick label style={font=\footnotesize},
+  enlarge x limits=0.16,
+  legend style={font=\scriptsize,at={(0.5,1.02)},anchor=south,legend columns=3,draw=none},
+  ymajorgrids, grid style={gr!25}]
+\addplot[fill=gr!40,draw=gr] coordinates {(154,2.432) (SiK,8.625) (SF7,107.776) (SF10,657.408)};
+\addplot[fill=pq!70,draw=pq!80!black] coordinates {(154,2.528) (SiK,9.0) (SF7,112.896) (SF10,698.368)};
+\addplot[fill=ch!40,draw=ch] coordinates {(154,4.064) (SiK,15.0) (SF7,184.576) (SF10,1067.008)};
+\addplot[fill=cl!60,draw=cl!80!black] coordinates {(154,92.832) (SiK,323.0) (SF7,3929.6) (SF10,22548.48)};
+\addplot[fill=cl!25,draw=cl] coordinates {(154,296.576) (SiK,1035.5) (SF7,12593.152) (SF10,72359.936)};
+\legend{shared-key 13\,B,\ra{} 16\,B,Ed25519,ML-DSA-44,SLH-DSA-128s}
+\end{axis}
+\end{tikzpicture}
+\caption{Airtime for one command (12-byte header, 32-byte data) plus authenticator, including fragment
+headers where the message is fragmented. Log scale.}
+\label{fig:air}
+\end{figure}
+
+We model LoRa as a raw PHY link with the parameters in \cref{tab:links}, not as LoRaWAN. LoRaWAN adds
+MAC framing and regional payload limits; in RP002-1.0.3 the EU868 application payload is limited to
+51 bytes at DR0 to DR2 and 222 bytes at DR4 to DR7 \cite{lorawanrp002}. A 60-byte \ra{} command
+therefore does \emph{not} fit one LoRaWAN frame at DR0 to DR2 and would need a faster data rate or
+fragmentation there, and even the 255-byte raw-PHY maximum used in our model exceeds the 222-byte
+LoRaWAN limit. \Cref{fig:air} shows airtime per command. An ML-DSA-44-signed command (2{,}464 bytes)
+needs 23 frames and 93\,ms on 802.15.4, 10 MAVLink frames and 323\,ms on SiK, and 10 LoRa packets
+taking 3.9\,s at SF7 and 22.5\,s at SF10. For the evaluated 32-byte command payload, the 60-byte
+\ra{} command fits one packet on each modeled raw-link configuration; larger commands may need
+fragmentation. In the EU868 sub-band 868.0 to 868.6\,MHz, where ETSI EN~300~220-2 limits a
+transmitter to 1\% duty cycle \cite{etsi300220}, a transmitter at SF7 can send 319 \ra{} commands per
+hour, 195 Ed25519-signed commands, 9.2 ML-DSA-signed commands, or 2.9 SLH-DSA-signed ones.
+
+\subsection{Energy}
+
+\begin{table}[t]
+\centering
+\caption{Energy per command on LoRa SF7, in mJ (estimate). Robot: receive at 10.8\,mA plus compute at
+0.78\,nJ per cycle (CPI 1.0 to 1.5). Sender: transmit at +13\,dBm (29\,mA). All at 3.3\,V.}
+\label{tab:energy}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Scheme & Robot RX & Robot CPU & Sender TX\\
+\midrule
+\ra{} & 4.02 & 0.014--0.021 & 10.8\\
+Ed25519 per cmd & 6.58 & 1.47--2.20 & 17.7\\
+ML-DSA-44 per cmd & 140.1 & 1.58--2.37 & 376.1\\
+SLH-DSA per cmd & 448.8 & 5.58--8.37 & 1{,}205.2\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:energy} converts airtime and instruction counts to energy with datasheet currents: the SX1276
+draws 10.8\,mA receiving and 29\,mA transmitting at +13\,dBm \cite{sx1276}, and an STM32F407 at
+168\,MHz draws 39.8\,mA running from flash with peripherals off \cite{stm32f407}, about 0.78\,nJ per
+cycle at 3.3\,V. The receive current is the datasheet's band-1 LoRa figure; other bands list slightly
+lower currents, so the receive energies are on the conservative side. The numbers cover the transceiver
+and the MCU core only, not the robot platform, and are estimates, not measurements. They make the paper's central point concrete: for a robot receiving
+an ML-DSA-signed command over LoRa, reception costs 59 to 89 times more energy than verification, and
+\ra{} reduces the robot's total by a factor of about 35.
+
+\subsection{Session amortization}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=56mm,
+  xmode=log, ymode=log, xmin=1, xmax=5000, ymin=40, ymax=5000,
+  xlabel={commands per epoch ($n$)}, ylabel={bytes per command},
+  label style={font=\small}, tick label style={font=\footnotesize},
+  legend style={font=\scriptsize,at={(0.98,0.98)},anchor=north east,draw=none,fill=white,fill opacity=0.85,text opacity=1},
+  grid=major, grid style={gr!20}]
+\addplot[thick,pq!80!black,mark=*,mark size=1.3pt] coordinates {(1,2888) (2,1474) (5,625.6) (10,342.8) (20,201.4) (50,116.6) (100,88.3) (200,74.1) (500,65.7) (1000,62.8) (5000,60.6)};
+\addplot[thick,cl!80!black,dashed] coordinates {(1,2464) (5000,2464)};
+\addplot[thick,ch,dotted] coordinates {(1,108) (5000,108)};
+\addplot[thin,gr] coordinates {(1,60) (5000,60)};
+\legend{\ra{} (256 tickets),ML-DSA-44 per command,Ed25519 per command,\ra{} limit (60\,B)}
+\end{axis}
+\end{tikzpicture}
+\caption{Bytes per command including epoch header, signature, ticket, index and path, amortized over
+$n$ commands.}
+\label{fig:amort}
+\end{figure}
+
+The one-time cost per epoch for a robot in a 256-ticket tree is 2{,}828 bytes (header, signature,
+ticket, index and an 8-level path) and 2.11 million instructions. \Cref{fig:amort} spreads it over $n$
+commands. \ra{} uses fewer bytes and fewer instructions than per-command ML-DSA-44 from the second
+command. Against per-command Ed25519, which is not post-quantum, it needs 59 commands per epoch to
+break even on bytes and two on instructions. A robot receiving one command per minute in eight-hour
+epochs gets 480 commands per epoch, about 6 bytes per command above the 60-byte floor. After a reboot
+the robot pays the epoch cost again.
+
+\paragraph{Several tickets per robot.}
+A robot that holds $k$ tickets (several operators or roles) downloads one header and signature and
+$k$ tickets with their paths: $B(k,N)=64+2{,}420+k\,(84+4+32\lceil\log_2 N\rceil)$ bytes.
+\Cref{tab:multi} gives the result for $N=256$. With eight tickets the byte break-even against
+per-command Ed25519 rises from 59 to 110 commands per epoch and against per-command ML-DSA-44 from two
+to three; eight individually signed ML-DSA tickets would cost about 20\,KB.
+
+\begin{table}[t]
+\centering
+\caption{Setup cost of $k$ tickets on one robot ($N=256$), and the number of commands per epoch at
+which \ra{} uses no more bytes than per-command signatures.}
+\label{tab:multi}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$k$ & Setup B & Instr. & Signed tickets B & vs Ed25519 & vs ML-DSA\\
+\midrule
+1 & 2{,}828 & 2.11\,M & 2{,}504 & 59 & 2\\
+2 & 3{,}172 & 2.19\,M & 5{,}008 & 67 & 2\\
+4 & 3{,}860 & 2.36\,M & 10{,}016 & 81 & 2\\
+8 & 5{,}236 & 2.70\,M & 20{,}032 & 110 & 3\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Fleet issuance}
+
+\begin{table}[t]
+\centering
+\caption{Issuer cost and bytes for $N$ tickets: one tree versus one signed certificate per ticket.}
+\label{tab:fleet}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$N$ & \multicolumn{2}{c}{Root signatures} & \multicolumn{2}{c}{Robot download (B)}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+ & tree & per ticket & tree & per ticket\\
+\midrule
+1 & 1 & 1 & 2{,}572 & 2{,}504\\
+16 & 1 & 16 & 2{,}700 & 2{,}504\\
+256 & 1 & 256 & 2{,}828 & 2{,}504\\
+4{,}096 & 1 & 4{,}096 & 2{,}956 & 2{,}504\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:fleet} shows that per-robot download is slightly larger with the tree (452 bytes more at
+4{,}096 tickets), while the root signs once instead of $N$ times and, on a broadcast link, 256 tickets
+need 90.5\,KB instead of 641\,KB. \Cref{sec:alternatives} discusses why these, and not per-robot bytes,
+are the reasons for the tree.
+
+\subsection{Protocol test suite}
+\label{sec:attacks}
+
+\begin{table}[t]
+\centering
+\caption{Protocol suite by category. Each of the 100 cases ran against the C module for Ed25519,
+ML-DSA-44 and SLH-DSA-128s roots (300 runs); every run gave the specified result. Appendix B lists
+each case.}
+\label{tab:suite}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\columnwidth}{@{}lrL@{}}
+\toprule
+Category & Cases & Examples\\
+\midrule
+Epoch (E01--E16) & 16 & forged and malformed headers, replay, rollback, more than 4{,}096 tickets, burst of forged headers, one-hour starvation attack, prefilter with wrong key, prefilter with forged signature, prefilter under attack\\
+Ticket (T01--T14) & 14 & wrong robot, widened scope, raised ceiling, bad path, wrong or out-of-range index, foreign tree, duplicate install keeps state, identifier reused by another leaf\\
+Command (C01--C29) & 29 & each metadata field altered, cross-robot, cross-epoch, cross-boot, foreign key, robot-side hazard, counter rollback, out-of-order, per-ticket and robot-wide rate, windows, 2{,}000 random commands\\
+Revocation (R01--R07) & 7 & wrong and right token, use and re-install after revocation, twenty revocations persisting across reboot\\
+Persistence (R08--R12) & 5 & failed write: revocation, commands and installs refused; newer epoch not installed\\
+Announcement (A01--A06) & 6 & valid, replayed, altered boot id, wrong robot, newer boot, old boot after newer\\
+Reboot with NV (B01--B10) & 10 & re-install after reboot, revoked ticket after reboot, replay of recorded command, epoch rollback after power loss, clock behind time floor\\
+Reboot without NV (N01--N04) & 4 & replay blocked by new boot identifier; older epoch accepted (stated limit) but old commands still fail\\
+Slots (S01--S05) & 5 & table full, reclaim of expired and revoked slots, revoked ticket cannot return\\
+Rollover, clock (O01--O03, K01) & 4 & old tickets after rollover, clock moved backwards\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\Cref{tab:suite} summarises the 100 cases: 70 must end in rejection and 30 are valid flows. Each case
+was run for the three root algorithms and gave the specified result. Three outcomes are limits rather
+than defences and are recorded as such: without a prefilter tag, a sustained flood of forged headers
+keeps a valid header out (E10, E12); a robot without trusted NV state accepts an older, validly signed
+epoch after reboot (N03), although commands recorded before the reboot still fail (N04); and a
+revocation whose write failed is lost at the next reboot and must be re-sent, which is why the robot
+refuses all commands until then (R08 to R10). The announcement cases (A01 to A06) test the
+authority's check, implemented in the ground code, on announcements produced by the C module. The suite tests behaviour against the specification; it does not find timing leaks
+and does not replace the analysis in \cref{sec:security}.
+
+% ----------------------------------------------------------------------
+\section{Discussion and Limitations}
+\label{sec:limits}
+
+\paragraph{Possession, not authorship.}
+The operator, the robot and the authority can all compute a valid tag, so a tag proves possession of
+$\Ks$, not who used it. If an investigation must attribute a command to one operator, the operator
+should also sign, once per window, a hash over the window's tags, as in Bezerra's anchors
+\cite{bezerra-anchors}; the robot can store these signatures without verifying them at once.
+
+\paragraph{No forward secrecy.}
+Session keys are derived, not exchanged, so they inherit everything about $\Kr$: a robot whose $\Kr$
+leaks can be commanded under any ticket of any epoch until it is re-provisioned, and there is no
+post-compromise recovery short of that. Re-provisioning must happen in a controlled facility. The
+ML-KEM variant (\cref{sec:alternatives}) would add forward secrecy for the operator's key only if the
+robot also generated ephemeral keys, which is a larger change than the one we evaluate.
+
+\paragraph{The authority holds every master key.}
+Compromise of the HSM that stores $\Kr$ lets an attacker act as any issued ticket, though not create
+tickets (\cref{tab:compromise}). Deriving each $\Kr$ inside the HSM from a master secret and the robot id
+limits storage but not exposure. The ML-KEM variant removes this assumption at robot-side cost we did
+not measure.
+
+\paragraph{Emulation, not hardware.}
+All robot-side numbers are instruction counts from an emulator running reference code. A physical
+evaluation on an STM32F407 board, with the DWT cycle counter, an energy monitor, and the reference,
+\texttt{m4f} and \texttt{m4fstack} ML-DSA-44 verifiers under identical parameters
+\cite{pqm4,pqm4bench}, is the most important next step. We did not evaluate ESP32 or Raspberry Pi targets; on application processors every variant is fast
+and the link dominates.
+
+\paragraph{Persistence and time.}
+The design relies on NV state that is atomic and resistant to rollback, and on a trusted clock for
+absolute windows, and on a health-tested hardware random number generator for boot identifiers.
+Platforms without them get the weaker guarantees stated in \cref{sec:time,sec:persist}, and the suite
+shows the difference (N03). Failing closed on a write error trades availability for safety: a robot with
+failing flash stops accepting commands. Erasing flash and enforcing rollback protection are platform
+tasks outside this module.
+
+\paragraph{Link model.}
+The airtime model ignores ACKs, retries, back-off and gateway scheduling. All grow with the number of
+frames, so the model understates the penalty of large signatures. Energy figures are estimates from
+datasheet currents.
+
+% ----------------------------------------------------------------------
+\section{Related Work}
+\label{sec:related}
+
+We group related work by the problem it solves: establishing a post-quantum channel, authenticating
+and authorizing individual commands, and recording provenance after the fact.
+
+\paragraph{Post-quantum channel establishment.}
+Varma et al.\ placed post-quantum key exchange and signatures in Secure ROS for command and control of
+mobile agents \cite{varma2020pqros}. PQSec-DDS \cite{blanco2024pqsecdds} and Safdar et al.\
+\cite{safdar2025ros2pq} integrate ML-KEM and ML-DSA into DDS-Security, so that participant
+authentication is post-quantum and traffic is then protected with symmetric keys. For UAV links,
+QUAD combines ML-KEM-768 with a long-term shared key and checks a cookie and an HMAC before the
+expensive decapsulation, analysed with ProVerif and run on a Raspberry Pi Zero~2~W
+\cite{lin2026quad}; Abdullah and Hussien combine Kyber-512 mutual authentication with ASCON encryption
+and evaluate it with PX4 and QGroundControl through a Python proxy \cite{abdullah2026uav}; and Maalem
+et al.\ model ML-KEM on an STM32F4-class Cortex-M4 under RTOS latency constraints, calibrated against
+pqm4 data \cite{maalem2026mlkem}. These works secure the channel or session between two endpoints.
+QUAD's cheap check before decapsulation addresses the same problem as our prefilter, for a different
+expensive operation. None of them defines per-command authorization limits or batches authority
+across a fleet.
+
+\paragraph{Command-level authentication and authorization.}
+MAVLink v2 signing appends a 13-byte block (link id, timestamp and a truncated SHA-256 signature) under
+a key shared by all parties \cite{mavlinksigning}. DDS-Security's access-control plugin and SROS2 restrict
+which topics a participant may publish or subscribe to, through permissions documents signed by a
+permissions authority \cite{ddssecurity,mayoral2022sros2}; this is topic-level authorization with
+classical signatures, and studies of its deployment found practical weaknesses \cite{deng2022sros2}.
+IIoT-RoboAuth binds a MAC to each robot command under a policy epoch, with device keys derived from a
+physically unclonable function and P-256 for key agreement, evaluated in a Python simulation
+\cite{byeon2026iiot}; it is the closest command-bound design we found, but its public-key layer is
+classical. Hyoung et al.\ frame post-quantum ROS~2 command authentication as a size and latency budget
+and compare Korean and NIST schemes over emulated constrained links \cite{hyoung2026kpqc}. Macaroons
+attach contextual caveats to bearer credentials built from chained HMACs \cite{birgisson2014macaroons};
+Kerberos \cite{rfc4120} and delegated credentials \cite{rfc9345} separate long-lived authority from
+short-lived keys. \ra{} borrows the separation and the symmetric fast path, and adds per-command
+class, hazard, rate and time limits under an offline post-quantum root, batched across a fleet. We
+have not found another robot authorization scheme with all of these properties, but our search was not
+exhaustive and command-level robot authorization is an active area.
+
+\paragraph{Batched signatures and provenance.}
+Bezerra's individual Internet-Draft (work in progress) \cite{bezerra-anchors} uses symmetric MACs per
+message, ML-KEM-1024 for key establishment and an ML-DSA-87 signature over each window of tags for
+after-the-fact provenance; a companion draft shows that relays strip authentication bytes appended
+after the frame in MAVLink, ROS~2 and CAN stacks \cite{bezerra-relay}, which motivates our framing rule
+(\cref{sec:framing}). \ra{} decides \emph{who may command what} before commands flow; anchors record
+\emph{who did} afterwards. The two compose. TESLA authenticates broadcast streams with delayed key
+disclosure \cite{rfc4082}, which avoids a shared key but adds the disclosure delay to every command.
+Sie measures post-quantum signatures for IoT data on Ethereum and finds that signing Merkle roots
+instead of records is what makes the cost acceptable \cite{sie2026iot}, the same batching argument we
+apply to authority rather than data.
+
+\paragraph{Post-quantum cryptography on constrained devices.}
+pqm4 benchmarks post-quantum schemes on Cortex-M4 \cite{pqm4,pqm4bench}, and the IETF PQUIP working
+group discusses parameter and storage choices for constrained devices \cite{pquip-constrained}.
+
+\begin{table}[t]
+\centering
+\caption{Closest work. \checkmark: provided; --: not provided; \emph{p}: partly; \emph{e}: evaluated by
+emulation; \emph{m}: analytic model calibrated with external measurements.}
+\label{tab:related}
+\scriptsize
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabularx}{\columnwidth}{@{}Lcccccc@{}}
+\toprule
+Work & PQ & Per-cmd & Scoped & Fleet & Reboot & MCU\\
+ &  & symm. & authority & batch & model & eval.\\
+\midrule
+MAVLink v2 signing \cite{mavlinksigning} & -- & \checkmark & -- & -- & -- & --\\
+DDS-Security / SROS2 \cite{ddssecurity,mayoral2022sros2} & -- & \emph{p} & \emph{p} & -- & -- & --\\
+Varma et al.\ \cite{varma2020pqros} & \checkmark & -- & -- & -- & -- & --\\
+PQSec-DDS \cite{blanco2024pqsecdds} & \checkmark & \emph{p} & -- & -- & -- & --\\
+Safdar et al.\ \cite{safdar2025ros2pq} & \checkmark & \emph{p} & -- & -- & -- & \emph{p}\\
+Hyoung et al.\ \cite{hyoung2026kpqc} & \checkmark & \emph{p} & -- & -- & -- & --\\
+QUAD \cite{lin2026quad} & \checkmark & \emph{p} & -- & -- & -- & --\\
+Abdullah, Hussien \cite{abdullah2026uav} & \checkmark & \emph{p} & -- & -- & -- & --\\
+Maalem et al.\ \cite{maalem2026mlkem} & \emph{p} & -- & -- & -- & -- & \emph{m}\\
+IIoT-RoboAuth \cite{byeon2026iiot} & -- & \checkmark & \emph{p} & -- & -- & --\\
+Bezerra anchors \cite{bezerra-anchors} & \checkmark & \checkmark & -- & -- & -- & --\\
+\ra{} (this work) & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \emph{e}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\Cref{tab:related} summarises the comparison. The entries describe what each work reports, not what
+its mechanisms could be extended to do.
+
+% ----------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+
+On narrow robot links, post-quantum command authentication is limited by bytes on the air and by the
+energy to receive them, not by cycles on the processor. Signing authority once per epoch under an
+offline ML-DSA-44 root, batching it across the fleet with an index-bound Merkle tree, deriving
+boot-bound session keys, and tagging a canonical encoding of every command costs the robot about
+17{,}552 instructions per command, while the root of trust stays post-quantum and the online authority
+cannot create authority. For the evaluated 32-byte command payload, the 60-byte command fits one packet
+on each modeled raw-link configuration; larger commands may need fragmentation, and LoRaWAN's lowest
+EU868 data rates need it even for this one. The open problems are the ones the design does not solve:
+attribution to individual operators, the authority's custody of master keys, the absence of forward
+secrecy, and evaluation on physical hardware.
+
+\paragraph{Artifact.}
+Code, per-case results, the test vector and a script that checks every number in this paper are
+available at \url{https://github.com/codebyankita/PQ-RoboAuth}. The code is released under the MIT
+licence and this paper under CC~BY~4.0.
+
+\paragraph{Acknowledgements.}
+The author thanks the maintainers of PQClean, Monocypher and Unicorn, whose code this work builds on.
+% Optional disclosure, if the venue requires one:
+% Language editing and code review were assisted by an AI tool; the author takes full responsibility for the content.
+
+{\footnotesize
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+\clearpage
+\onecolumn
+\appendix
+\section*{Appendix A: Test Vector}
+\addcontentsline{toc}{section}{Appendix A: Test Vector}
+\label{app:vector}
+All values are hexadecimal. The ticket is the only leaf of its tree (index 0). An independent Python
+implementation computed $\Ks$, $\tau$, the boot announcement and the prefilter tag; the C module accepts
+the resulting command and produced the same announcement. The fixed boot identifier stands in for the
+random value a real boot would draw.
+
+\begin{center}
+\scriptsize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Field & Value\\
+\midrule
+$\Kr$ & \texttt{000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f}\\
+fleet id, robot id & \texttt{464c454554303031}, \texttt{524f424f542d4131}\\
+boot id $\beta$, epoch $e$ & \texttt{101112131415161718191a1b1c1d1e1f}, 7\\
+ticket $T_0$ (84 B) & \texttt{52415431524f424f542d41310b000000f50100007f00000002140000e803000068740000c2dcc3484bdb}\\
+  & \texttt{48a331e686a207b42e837670a018324d0f10cc0b7af226f187f055555555555555555555555555555555}\\
+$L_0=\Hs(\texttt{00}\|0\|T_0)$ & \texttt{a3f13e0cefa32ad8da814e04bd80b63281ca5c4bf8db19f6378d5fdc9ef4593c}\\
+$\Ks$ & \texttt{a2ac163fa5033aa21696cd155ed2bc7b34ba35614bb9c958fa6fd3baad4ca9b3}\\
+wire header, data & \texttt{0b0000000100000003010400}, \texttt{0a0b0c0d}\\
+$C$ (57 B) & \texttt{5241433101464c45455430303107000000524f424f542d41311011121314151617}\\
+  & \texttt{18191a1b1c1d1e1f0b00000001000000030104000a0b0c0d}\\
+$\tau$ & \texttt{1808aa2b4d1f1ade63239b13af19308b}\\
+epoch header (64 B) & \texttt{52414531464c45455430303107000000e8030000687400000100000000010000}\\
+  & \texttt{a3f13e0cefa32ad8da814e04bd80b63281ca5c4bf8db19f6378d5fdc9ef4593c}\\
+prefilter tag & \texttt{fe4a74dc7c91bc649503e282aa5c95de}\\
+announcement, $t=1003$ & \texttt{524f424f542d4131101112131415161718191a1b1c1d1e1feb030000}\\
+  & \texttt{259c25c3cf543ea9c4a77e61e792b164}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Appendix B: Protocol Test Cases}
+\addcontentsline{toc}{section}{Appendix B: Protocol Test Cases}
+\label{app:cases}
+Each case ran against the C module for Ed25519, ML-DSA-44 and SLH-DSA-SHA2-128s roots. ``Got'' lists the
+distinct results over the three runs. Per-run results are in the artifact (\texttt{results/attacks.csv}).
+
+{\scriptsize
+\begin{longtable}{@{}lp{0.55\textwidth}llc@{}}
+\toprule
+ID & Case & Expected & Got & Result\\
+\midrule
+\endhead
+E01 & Forged root signature & SIG & SIG & pass\\
+E02 & Header altered (Merkle root byte) & SIG & SIG & pass\\
+E03 & Validly signed header for another fleet & FLEET & FLEET & pass\\
+E04 & Validly signed header with unknown version & FORMAT & FORMAT & pass\\
+E05 & Validly signed header, depth inconsistent with ticket count & FORMAT & FORMAT & pass\\
+E06 & Valid header & OK & OK & pass\\
+E07 & Replay of the installed header & EPOCH & EPOCH & pass\\
+E08 & Rollback to an older validly signed epoch & EPOCH & EPOCH & pass\\
+E09 & Four forged headers in one burst: 4th is not verified & BUSY & BUSY & pass\\
+E10 & Valid header during the same burst (availability cost) & BUSY & BUSY & pass\\
+E11 & Valid header after one refill period & OK & OK & pass\\
+E12 & Valid header without prefilter, 60 tries in 1 h of continuous refill attack & BUSY & BUSY & pass\\
+E13 & Valid header with robot B's prefilter tag during the attack & BUSY & BUSY & pass\\
+E14 & Valid prefilter tag, forged signature (tag does not replace the signature) & SIG & SIG & pass\\
+E15 & Valid header with valid prefilter tag during the attack & OK & OK & pass\\
+E16 & Validly signed header with 5000 tickets (above 4096) & FORMAT & FORMAT & pass\\
+T01 & Ticket naming another robot & ROBOT & ROBOT & pass\\
+T02 & Scope bitmap widened & PATH & PATH & pass\\
+T03 & Hazard ceiling raised & PATH & PATH & pass\\
+T04 & Corrupted Merkle path & PATH & PATH & pass\\
+T05 & Valid leaf presented at another index & PATH & PATH & pass\\
+T06 & Index beyond the ticket count & INDEX & INDEX & pass\\
+T07 & Leaf and path from another tree & PATH & PATH & pass\\
+T08 & Valid ticket & OK & OK & pass\\
+T09 & Valid ticket with a future window & OK & OK & pass\\
+T10 & Valid ticket for class 7 (power-off) & OK & OK & pass\\
+T11 & Command before re-install (counter 5) & OK & OK & pass\\
+T12 & Duplicate install of the same ticket & OK & OK & pass\\
+T13 & Counter 5 again after duplicate install (state kept) & REPLAY & REPLAY & pass\\
+T14 & Second leaf reusing an installed ticket id (wider scope) & CONFLICT & CONFLICT & pass\\
+C01 & Valid command & OK & OK & pass\\
+C02 & Identical replay & REPLAY & REPLAY & pass\\
+C03 & Counter field altered, tag kept & TAG & TAG & pass\\
+C04 & Class field altered, tag kept & TAG & TAG & pass\\
+C05 & Hazard field lowered, tag kept & TAG & TAG & pass\\
+C06 & Payload byte altered, tag kept & TAG & TAG & pass\\
+C07 & Ticket id switched to another installed ticket & TAG & TAG & pass\\
+C08 & Random tag & TAG & TAG & pass\\
+C09 & Command bound to robot B presented to A & TAG & TAG & pass\\
+C10 & Command bound to another epoch number & TAG & TAG & pass\\
+C11 & Command bound to another boot id (random) & TAG & TAG & pass\\
+C12 & Another operator's session key & TAG & TAG & pass\\
+C13 & Class outside the ticket scope & SCOPE & SCOPE & pass\\
+C14 & Declared hazard above ceiling & HAZARD & HAZARD & pass\\
+C15 & Power-off (class base 3) declared hazard 0 & HAZARD & HAZARD & pass\\
+C16 & Velocity 350 cm/s declared hazard 1 (data rule gives 3) & HAZARD & HAZARD & pass\\
+C17 & Velocity 100 cm/s declared hazard 1 & OK & OK & pass\\
+C18 & Counter rollback (lower than last accepted) & REPLAY & REPLAY & pass\\
+C19 & Out-of-order delivery (29 after 30) & REPLAY & REPLAY & pass\\
+C20 & Unknown ticket id & UNKNOWN & UNKNOWN & pass\\
+C21 & Ticket used before its window & NOT\_YET & NOT\_YET & pass\\
+C22 & Truncated command & FORMAT & FORMAT & pass\\
+C23 & Length field inconsistent with size & FORMAT & FORMAT & pass\\
+C24 & 21st command in one second (limit 20) & RATE & RATE & pass\\
+C25 & Rate window resets next second & OK & OK & pass\\
+C26 & Ticket inside its window & OK & OK & pass\\
+C27 & Ticket after its window & EXPIRED & EXPIRED & pass\\
+C29 & 51st command in one second over two tickets (robot-wide limit 50) & RATE & RATE & pass\\
+K01 & Clock moved backwards within a boot & CLOCK & CLOCK & pass\\
+C28 & 2000 random commands on a live ticket: number accepted & 0 & 0 & pass\\
+R01 & Revocation token with wrong preimage & TOKEN & TOKEN & pass\\
+R02 & Revocation token with right preimage & OK & OK & pass\\
+R03 & Command after revocation & REVOKED & REVOKED & pass\\
+R04 & Revoked ticket re-installed in the same boot & REVOKED & REVOKED & pass\\
+R05 & Twenty tickets revoked in one epoch & OK & OK & pass\\
+R06 & All twenty re-installed after reboot & REVOKED & REVOKED & pass\\
+R07 & Unrevoked ticket of the same epoch after reboot & OK & OK & pass\\
+R08 & Revocation whose persistent write fails & PERSIST & PERSIST & pass\\
+R09 & Any command after a failed write (fail closed) & PERSIST & PERSIST & pass\\
+R10 & Ticket install after a failed write & PERSIST & PERSIST & pass\\
+R11 & Newer epoch whose commit fails is not installed & PERSIST & PERSIST & pass\\
+R12 & Highest epoch unchanged after the failed commit (old epoch still installs) & OK & OK & pass\\
+A01 & Authenticated boot announcement & OK & OK & pass\\
+A02 & Replay of the same announcement & REPLAY & REPLAY & pass\\
+A03 & Announcement with altered boot id & TAG & TAG & pass\\
+A04 & Announcement of A relabelled as robot B & TAG & TAG & pass\\
+B01 & Boot id changes on reboot & NEW & NEW & pass\\
+A05 & Announcement of the new boot (newer time) & OK & OK & pass\\
+A06 & Old-boot announcement after the new one & REPLAY & REPLAY & pass\\
+B02 & Re-install the current epoch after reboot & OK & OK & pass\\
+B03 & Revoked ticket re-installed after reboot & REVOKED & REVOKED & pass\\
+B04 & Re-install a ticket whose window has ended & EXPIRED & EXPIRED & pass\\
+B05 & Install a newer epoch & OK & OK & pass\\
+B06 & Install ticket under the newer epoch & OK & OK & pass\\
+B07 & Fresh command after reboot (counter restarts at 1) & OK & OK & pass\\
+B08 & Replay of a command recorded before the reboot & TAG & TAG & pass\\
+B09 & Rollback to an older epoch after power loss & EPOCH & EPOCH & pass\\
+B10 & Robot clock behind the committed time floor after reboot & CLOCK & CLOCK & pass\\
+N01 & Command in the first boot & OK & OK & pass\\
+N02 & Replay of first-boot command after reboot (new nonce) & TAG & TAG & pass\\
+N03 & Older epoch accepted after reboot (known limit without NV) & OK & OK & pass\\
+N04 & First-boot command under the rolled-back epoch & TAG & TAG & pass\\
+S01 & Eight tickets fill the table & OK & OK & pass\\
+S02 & Ninth ticket while all slots are live & FULL & FULL & pass\\
+S03 & Ninth ticket after one slot expired (reclaimed) & OK & OK & pass\\
+S04 & Tenth ticket reclaims a revoked slot & OK & OK & pass\\
+S05 & Revoked ticket cannot return after its slot is reclaimed & REVOKED & REVOKED & pass\\
+O01 & Next epoch accepted & OK & OK & pass\\
+O02 & Old-epoch ticket command after rollover & UNKNOWN & UNKNOWN & pass\\
+O03 & Old-epoch ticket against the new root & PATH & PATH & pass\\
+\bottomrule
+\end{longtable}
+}
+
+\end{document}

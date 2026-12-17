@@ -1,0 +1,100 @@
+E01 & Forged root signature & SIG & SIG & pass\\
+E02 & Header altered (Merkle root byte) & SIG & SIG & pass\\
+E03 & Validly signed header for another fleet & FLEET & FLEET & pass\\
+E04 & Validly signed header with unknown version & FORMAT & FORMAT & pass\\
+E05 & Validly signed header, depth inconsistent with ticket count & FORMAT & FORMAT & pass\\
+E06 & Valid header & OK & OK & pass\\
+E07 & Replay of the installed header & EPOCH & EPOCH & pass\\
+E08 & Rollback to an older validly signed epoch & EPOCH & EPOCH & pass\\
+E09 & Four forged headers in one burst: 4th is not verified & BUSY & BUSY & pass\\
+E10 & Valid header during the same burst (availability cost) & BUSY & BUSY & pass\\
+E11 & Valid header after one refill period & OK & OK & pass\\
+E12 & Valid header without prefilter, 60 tries in 1 h of continuous refill attack & BUSY & BUSY & pass\\
+E13 & Valid header with robot B's prefilter tag during the attack & BUSY & BUSY & pass\\
+E14 & Valid prefilter tag, forged signature (tag does not replace the signature) & SIG & SIG & pass\\
+E15 & Valid header with valid prefilter tag during the attack & OK & OK & pass\\
+E16 & Validly signed header with 5000 tickets (above 4096) & FORMAT & FORMAT & pass\\
+T01 & Ticket naming another robot & ROBOT & ROBOT & pass\\
+T02 & Scope bitmap widened & PATH & PATH & pass\\
+T03 & Hazard ceiling raised & PATH & PATH & pass\\
+T04 & Corrupted Merkle path & PATH & PATH & pass\\
+T05 & Valid leaf presented at another index & PATH & PATH & pass\\
+T06 & Index beyond the ticket count & INDEX & INDEX & pass\\
+T07 & Leaf and path from another tree & PATH & PATH & pass\\
+T08 & Valid ticket & OK & OK & pass\\
+T09 & Valid ticket with a future window & OK & OK & pass\\
+T10 & Valid ticket for class 7 (power-off) & OK & OK & pass\\
+T11 & Command before re-install (counter 5) & OK & OK & pass\\
+T12 & Duplicate install of the same ticket & OK & OK & pass\\
+T13 & Counter 5 again after duplicate install (state kept) & REPLAY & REPLAY & pass\\
+T14 & Second leaf reusing an installed ticket id (wider scope) & CONFLICT & CONFLICT & pass\\
+C01 & Valid command & OK & OK & pass\\
+C02 & Identical replay & REPLAY & REPLAY & pass\\
+C03 & Counter field altered, tag kept & TAG & TAG & pass\\
+C04 & Class field altered, tag kept & TAG & TAG & pass\\
+C05 & Hazard field lowered, tag kept & TAG & TAG & pass\\
+C06 & Payload byte altered, tag kept & TAG & TAG & pass\\
+C07 & Ticket id switched to another installed ticket & TAG & TAG & pass\\
+C08 & Random tag & TAG & TAG & pass\\
+C09 & Command bound to robot B presented to A & TAG & TAG & pass\\
+C10 & Command bound to another epoch number & TAG & TAG & pass\\
+C11 & Command bound to another boot id (random) & TAG & TAG & pass\\
+C12 & Another operator's session key & TAG & TAG & pass\\
+C13 & Class outside the ticket scope & SCOPE & SCOPE & pass\\
+C14 & Declared hazard above ceiling & HAZARD & HAZARD & pass\\
+C15 & Power-off (class base 3) declared hazard 0 & HAZARD & HAZARD & pass\\
+C16 & Velocity 350 cm/s declared hazard 1 (data rule gives 3) & HAZARD & HAZARD & pass\\
+C17 & Velocity 100 cm/s declared hazard 1 & OK & OK & pass\\
+C18 & Counter rollback (lower than last accepted) & REPLAY & REPLAY & pass\\
+C19 & Out-of-order delivery (29 after 30) & REPLAY & REPLAY & pass\\
+C20 & Unknown ticket id & UNKNOWN & UNKNOWN & pass\\
+C21 & Ticket used before its window & NOT\_YET & NOT\_YET & pass\\
+C22 & Truncated command & FORMAT & FORMAT & pass\\
+C23 & Length field inconsistent with size & FORMAT & FORMAT & pass\\
+C24 & 21st command in one second (limit 20) & RATE & RATE & pass\\
+C25 & Rate window resets next second & OK & OK & pass\\
+C26 & Ticket inside its window & OK & OK & pass\\
+C27 & Ticket after its window & EXPIRED & EXPIRED & pass\\
+C29 & 51st command in one second over two tickets (robot-wide limit 50) & RATE & RATE & pass\\
+K01 & Clock moved backwards within a boot & CLOCK & CLOCK & pass\\
+C28 & 2000 random commands on a live ticket: number accepted & 0 & 0 & pass\\
+R01 & Revocation token with wrong preimage & TOKEN & TOKEN & pass\\
+R02 & Revocation token with right preimage & OK & OK & pass\\
+R03 & Command after revocation & REVOKED & REVOKED & pass\\
+R04 & Revoked ticket re-installed in the same boot & REVOKED & REVOKED & pass\\
+R05 & Twenty tickets revoked in one epoch & OK & OK & pass\\
+R06 & All twenty re-installed after reboot & REVOKED & REVOKED & pass\\
+R07 & Unrevoked ticket of the same epoch after reboot & OK & OK & pass\\
+R08 & Revocation whose persistent write fails & PERSIST & PERSIST & pass\\
+R09 & Any command after a failed write (fail closed) & PERSIST & PERSIST & pass\\
+R10 & Ticket install after a failed write & PERSIST & PERSIST & pass\\
+R11 & Newer epoch whose commit fails is not installed & PERSIST & PERSIST & pass\\
+R12 & Highest epoch unchanged after the failed commit (old epoch still installs) & OK & OK & pass\\
+A01 & Authenticated boot announcement & OK & OK & pass\\
+A02 & Replay of the same announcement & REPLAY & REPLAY & pass\\
+A03 & Announcement with altered boot id & TAG & TAG & pass\\
+A04 & Announcement of A relabelled as robot B & TAG & TAG & pass\\
+B01 & Boot id changes on reboot & NEW & NEW & pass\\
+A05 & Announcement of the new boot (newer time) & OK & OK & pass\\
+A06 & Old-boot announcement after the new one & REPLAY & REPLAY & pass\\
+B02 & Re-install the current epoch after reboot & OK & OK & pass\\
+B03 & Revoked ticket re-installed after reboot & REVOKED & REVOKED & pass\\
+B04 & Re-install a ticket whose window has ended & EXPIRED & EXPIRED & pass\\
+B05 & Install a newer epoch & OK & OK & pass\\
+B06 & Install ticket under the newer epoch & OK & OK & pass\\
+B07 & Fresh command after reboot (counter restarts at 1) & OK & OK & pass\\
+B08 & Replay of a command recorded before the reboot & TAG & TAG & pass\\
+B09 & Rollback to an older epoch after power loss & EPOCH & EPOCH & pass\\
+B10 & Robot clock behind the committed time floor after reboot & CLOCK & CLOCK & pass\\
+N01 & Command in the first boot & OK & OK & pass\\
+N02 & Replay of first-boot command after reboot (new nonce) & TAG & TAG & pass\\
+N03 & Older epoch accepted after reboot (known limit without NV) & OK & OK & pass\\
+N04 & First-boot command under the rolled-back epoch & TAG & TAG & pass\\
+S01 & Eight tickets fill the table & OK & OK & pass\\
+S02 & Ninth ticket while all slots are live & FULL & FULL & pass\\
+S03 & Ninth ticket after one slot expired (reclaimed) & OK & OK & pass\\
+S04 & Tenth ticket reclaims a revoked slot & OK & OK & pass\\
+S05 & Revoked ticket cannot return after its slot is reclaimed & REVOKED & REVOKED & pass\\
+O01 & Next epoch accepted & OK & OK & pass\\
+O02 & Old-epoch ticket command after rollover & UNKNOWN & UNKNOWN & pass\\
+O03 & Old-epoch ticket against the new root & PATH & PATH & pass\\

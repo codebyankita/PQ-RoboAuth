@@ -1,0 +1,434 @@
+{
+ "assumptions": {
+  "header_bytes": 12,
+  "data_bytes": 32,
+  "cpi_range": [
+   1.0,
+   1.5
+  ],
+  "clock_hz": {
+   "nRF52840-class M4F": 64000000.0,
+   "STM32F4-class M4F": 168000000.0
+  }
+ },
+ "per_command": {
+  "mavlink2-style shared-key (13 B, classical, no operator identity)": {
+   "auth_bytes": 13,
+   "msg_bytes": 57,
+   "verify_instr": 13688,
+   "links": {
+    "802.15.4 (250 kbit/s)": {
+     "frames": 1,
+     "bytes_on_air": 76,
+     "airtime_ms": 2.432
+    },
+    "SiK/MAVLink (64 kbit/s)": {
+     "frames": 1,
+     "bytes_on_air": 69,
+     "airtime_ms": 8.625
+    },
+    "LoRa SF7/125 kHz": {
+     "frames": 1,
+     "bytes_on_air": 57,
+     "airtime_ms": 107.776
+    },
+    "LoRa SF10/125 kHz": {
+     "frames": 1,
+     "bytes_on_air": 57,
+     "airtime_ms": 657.408
+    }
+   },
+   "nRF52840-class M4F verify_ms": [
+    0.214,
+    0.321
+   ],
+   "STM32F4-class M4F verify_ms": [
+    0.081,
+    0.122
+   ]
+  },
+  "PQ-RoboAuth (16 B HMAC tag)": {
+   "auth_bytes": 16,
+   "msg_bytes": 60,
+   "verify_instr": 17552,
+   "links": {
+    "802.15.4 (250 kbit/s)": {
+     "frames": 1,
+     "bytes_on_air": 79,
+     "airtime_ms": 2.528
+    },
+    "SiK/MAVLink (64 kbit/s)": {
+     "frames": 1,
+     "bytes_on_air": 72,
+     "airtime_ms": 9.0
+    },
+    "LoRa SF7/125 kHz": {
+     "frames": 1,
+     "bytes_on_air": 60,
+     "airtime_ms": 112.896
+    },
+    "LoRa SF10/125 kHz": {
+     "frames": 1,
+     "bytes_on_air": 60,
+     "airtime_ms": 698.368
+    }
+   },
+   "nRF52840-class M4F verify_ms": [
+    0.274,
+    0.411
+   ],
+   "STM32F4-class M4F verify_ms": [
+    0.104,
+    0.157
+   ]
+  },
+  "Ed25519 per command": {
+   "auth_bytes": 64,
+   "msg_bytes": 108,
+   "verify_instr": 1875886,
+   "links": {
+    "802.15.4 (250 kbit/s)": {
+     "frames": 1,
+     "bytes_on_air": 127,
+     "airtime_ms": 4.064
+    },
+    "SiK/MAVLink (64 kbit/s)": {
+     "frames": 1,
+     "bytes_on_air": 120,
+     "airtime_ms": 15.0
+    },
+    "LoRa SF7/125 kHz": {
+     "frames": 1,
+     "bytes_on_air": 108,
+     "airtime_ms": 184.576
+    },
+    "LoRa SF10/125 kHz": {
+     "frames": 1,
+     "bytes_on_air": 108,
+     "airtime_ms": 1067.008
+    }
+   },
+   "nRF52840-class M4F verify_ms": [
+    29.311,
+    43.966
+   ],
+   "STM32F4-class M4F verify_ms": [
+    11.166,
+    16.749
+   ]
+  },
+  "ML-DSA-44 per command": {
+   "auth_bytes": 2420,
+   "msg_bytes": 2464,
+   "verify_instr": 2019182,
+   "links": {
+    "802.15.4 (250 kbit/s)": {
+     "frames": 23,
+     "bytes_on_air": 2901,
+     "airtime_ms": 92.832
+    },
+    "SiK/MAVLink (64 kbit/s)": {
+     "frames": 10,
+     "bytes_on_air": 2584,
+     "airtime_ms": 323.0
+    },
+    "LoRa SF7/125 kHz": {
+     "frames": 10,
+     "bytes_on_air": 2504,
+     "airtime_ms": 3929.6
+    },
+    "LoRa SF10/125 kHz": {
+     "frames": 10,
+     "bytes_on_air": 2504,
+     "airtime_ms": 22548.48
+    }
+   },
+   "nRF52840-class M4F verify_ms": [
+    31.55,
+    47.325
+   ],
+   "STM32F4-class M4F verify_ms": [
+    12.019,
+    18.028
+   ]
+  },
+  "SLH-DSA-SHA2-128s per command": {
+   "auth_bytes": 7856,
+   "msg_bytes": 7900,
+   "verify_instr": 7141434,
+   "links": {
+    "802.15.4 (250 kbit/s)": {
+     "frames": 72,
+     "bytes_on_air": 9268,
+     "airtime_ms": 296.576
+    },
+    "SiK/MAVLink (64 kbit/s)": {
+     "frames": 32,
+     "bytes_on_air": 8284,
+     "airtime_ms": 1035.5
+    },
+    "LoRa SF7/125 kHz": {
+     "frames": 32,
+     "bytes_on_air": 8028,
+     "airtime_ms": 12593.152
+    },
+    "LoRa SF10/125 kHz": {
+     "frames": 32,
+     "bytes_on_air": 8028,
+     "airtime_ms": 72359.936
+    }
+   },
+   "nRF52840-class M4F verify_ms": [
+    111.585,
+    167.377
+   ],
+   "STM32F4-class M4F verify_ms": [
+    42.509,
+    63.763
+   ]
+  }
+ },
+ "session": {
+  "setup_bytes": 2828,
+  "setup_instr": 2105683,
+  "rows": [
+   {
+    "n": 1,
+    "roboauth_bytes_per_cmd": 2888.0,
+    "mldsa_bytes_per_cmd": 2464,
+    "ed25519_bytes_per_cmd": 108,
+    "roboauth_instr_per_cmd": 2123235,
+    "mldsa_instr_per_cmd": 2019182,
+    "ed25519_instr_per_cmd": 1875886
+   },
+   {
+    "n": 2,
+    "roboauth_bytes_per_cmd": 1474.0,
+    "mldsa_bytes_per_cmd": 2464,
+    "ed25519_bytes_per_cmd": 108,
+    "roboauth_instr_per_cmd": 1070394,
+    "mldsa_instr_per_cmd": 2019182,
+    "ed25519_instr_per_cmd": 1875886
+   },
+   {
+    "n": 5,
+    "roboauth_bytes_per_cmd": 625.6,
+    "mldsa_bytes_per_cmd": 2464,
+    "ed25519_bytes_per_cmd": 108,
+    "roboauth_instr_per_cmd": 438689,
+    "mldsa_instr_per_cmd": 2019182,
+    "ed25519_instr_per_cmd": 1875886
+   },
+   {
+    "n": 10,
+    "roboauth_bytes_per_cmd": 342.8,
+    "mldsa_bytes_per_cmd": 2464,
+    "ed25519_bytes_per_cmd": 108,
+    "roboauth_instr_per_cmd": 228120,
+    "mldsa_instr_per_cmd": 2019182,
+    "ed25519_instr_per_cmd": 1875886
+   },
+   {
+    "n": 20,
+    "roboauth_bytes_per_cmd": 201.4,
+    "mldsa_bytes_per_cmd": 2464,
+    "ed25519_bytes_per_cmd": 108,
+    "roboauth_instr_per_cmd": 122836,
+    "mldsa_instr_per_cmd": 2019182,
+    "ed25519_instr_per_cmd": 1875886
+   },
+   {
+    "n": 50,
+    "roboauth_bytes_per_cmd": 116.6,
+    "mldsa_bytes_per_cmd": 2464,
+    "ed25519_bytes_per_cmd": 108,
+    "roboauth_instr_per_cmd": 59666,
+    "mldsa_instr_per_cmd": 2019182,
+    "ed25519_instr_per_cmd": 1875886
+   },
+   {
+    "n": 100,
+    "roboauth_bytes_per_cmd": 88.3,
+    "mldsa_bytes_per_cmd": 2464,
+    "ed25519_bytes_per_cmd": 108,
+    "roboauth_instr_per_cmd": 38609,
+    "mldsa_instr_per_cmd": 2019182,
+    "ed25519_instr_per_cmd": 1875886
+   },
+   {
+    "n": 200,
+    "roboauth_bytes_per_cmd": 74.1,
+    "mldsa_bytes_per_cmd": 2464,
+    "ed25519_bytes_per_cmd": 108,
+    "roboauth_instr_per_cmd": 28080,
+    "mldsa_instr_per_cmd": 2019182,
+    "ed25519_instr_per_cmd": 1875886
+   },
+   {
+    "n": 500,
+    "roboauth_bytes_per_cmd": 65.7,
+    "mldsa_bytes_per_cmd": 2464,
+    "ed25519_bytes_per_cmd": 108,
+    "roboauth_instr_per_cmd": 21763,
+    "mldsa_instr_per_cmd": 2019182,
+    "ed25519_instr_per_cmd": 1875886
+   },
+   {
+    "n": 1000,
+    "roboauth_bytes_per_cmd": 62.8,
+    "mldsa_bytes_per_cmd": 2464,
+    "ed25519_bytes_per_cmd": 108,
+    "roboauth_instr_per_cmd": 19658,
+    "mldsa_instr_per_cmd": 2019182,
+    "ed25519_instr_per_cmd": 1875886
+   },
+   {
+    "n": 5000,
+    "roboauth_bytes_per_cmd": 60.6,
+    "mldsa_bytes_per_cmd": 2464,
+    "ed25519_bytes_per_cmd": 108,
+    "roboauth_instr_per_cmd": 17973,
+    "mldsa_instr_per_cmd": 2019182,
+    "ed25519_instr_per_cmd": 1875886
+   }
+  ],
+  "breakeven_bytes_vs_mldsa": 2,
+  "breakeven_bytes_vs_ed25519": 59,
+  "breakeven_instr_vs_mldsa": 2,
+  "breakeven_instr_vs_ed25519": 2
+ },
+ "fleet": {
+  "1": {
+   "issuer_signatures_tree": 1,
+   "issuer_signatures_individual": 1,
+   "robot_download_tree": 2572,
+   "robot_download_individual": 2504,
+   "broadcast_bytes_tree": 2572,
+   "broadcast_bytes_individual": 2504
+  },
+  "16": {
+   "issuer_signatures_tree": 1,
+   "issuer_signatures_individual": 16,
+   "robot_download_tree": 2700,
+   "robot_download_individual": 2504,
+   "broadcast_bytes_tree": 5940,
+   "broadcast_bytes_individual": 40064
+  },
+  "256": {
+   "issuer_signatures_tree": 1,
+   "issuer_signatures_individual": 256,
+   "robot_download_tree": 2828,
+   "robot_download_individual": 2504,
+   "broadcast_bytes_tree": 90548,
+   "broadcast_bytes_individual": 641024
+  },
+  "4096": {
+   "issuer_signatures_tree": 1,
+   "issuer_signatures_individual": 4096,
+   "robot_download_tree": 2956,
+   "robot_download_individual": 2504,
+   "broadcast_bytes_tree": 1935796,
+   "broadcast_bytes_individual": 10256384
+  }
+ },
+ "multi_ticket": {
+  "1": {
+   "setup_bytes": 2828,
+   "individual_signed_tickets_bytes": 2504,
+   "breakeven_bytes_vs_ed25519": 59,
+   "breakeven_bytes_vs_mldsa": 2,
+   "setup_instr": 2105683
+  },
+  "2": {
+   "setup_bytes": 3172,
+   "individual_signed_tickets_bytes": 5008,
+   "breakeven_bytes_vs_ed25519": 67,
+   "breakeven_bytes_vs_mldsa": 2,
+   "setup_instr": 2190399
+  },
+  "4": {
+   "setup_bytes": 3860,
+   "individual_signed_tickets_bytes": 10016,
+   "breakeven_bytes_vs_ed25519": 81,
+   "breakeven_bytes_vs_mldsa": 2,
+   "setup_instr": 2359831
+  },
+  "8": {
+   "setup_bytes": 5236,
+   "individual_signed_tickets_bytes": 20032,
+   "breakeven_bytes_vs_ed25519": 110,
+   "breakeven_bytes_vs_mldsa": 3,
+   "setup_instr": 2698695
+  }
+ },
+ "energy": {
+  "assumptions": {
+   "vdd": 3.3,
+   "i_tx_A": {
+    "+13 dBm": 0.029,
+    "+20 dBm": 0.12
+   },
+   "i_rx_A": 0.0108,
+   "mcu_run_A_168MHz": 0.0398,
+   "nJ_per_cycle": 0.7818,
+   "cpi": [
+    1.0,
+    1.5
+   ]
+  },
+  "per_command_mJ": {
+   "mavlink2-style shared-key (13 B, classical, no operator identity)": {
+    "robot_rx": 3.841,
+    "sender_tx_13dBm": 10.314,
+    "sender_tx_20dBm": 42.679,
+    "compute": [
+     0.0107,
+     0.0161
+    ]
+   },
+   "PQ-RoboAuth (16 B HMAC tag)": {
+    "robot_rx": 4.024,
+    "sender_tx_13dBm": 10.804,
+    "sender_tx_20dBm": 44.707,
+    "compute": [
+     0.0137,
+     0.0206
+    ]
+   },
+   "Ed25519 per command": {
+    "robot_rx": 6.578,
+    "sender_tx_13dBm": 17.664,
+    "sender_tx_20dBm": 73.092,
+    "compute": [
+     1.4665,
+     2.1998
+    ]
+   },
+   "ML-DSA-44 per command": {
+    "robot_rx": 140.051,
+    "sender_tx_13dBm": 376.063,
+    "sender_tx_20dBm": 1556.122,
+    "compute": [
+     1.5786,
+     2.3679
+    ]
+   },
+   "SLH-DSA-SHA2-128s per command": {
+    "robot_rx": 448.82,
+    "sender_tx_13dBm": 1205.165,
+    "sender_tx_20dBm": 4986.888,
+    "compute": [
+     5.5831,
+     8.3746
+    ]
+   }
+  }
+ },
+ "lora_duty": {
+  "mavlink2-style shared-key (13 B, classical, no operator identity)": 334.0,
+  "PQ-RoboAuth (16 B HMAC tag)": 318.9,
+  "Ed25519 per command": 195.0,
+  "ML-DSA-44 per command": 9.2,
+  "SLH-DSA-SHA2-128s per command": 2.9
+ }
+}

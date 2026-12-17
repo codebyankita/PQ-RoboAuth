@@ -1,0 +1,25 @@
+{
+  "title": "PQ-RoboAuth: code and results (software artifact)",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Virani, Ankita",
+      "affiliation": "University of Colorado Boulder"
+    }
+  ],
+  "description": "Software artifact for the preprint 'PQ-RoboAuth: Amortized Post-Quantum Command Authorization for Microcontroller-Class Robots' (Ankita Virani). Robot-side C module, ground code, 100-case protocol test suite, Cortex-M4 instruction counting, link and energy model, and a script that checks every number in the paper.",
+  "access_right": "open",
+  "license": "mit",
+  "keywords": [
+    "post-quantum cryptography",
+    "ML-DSA",
+    "robot command authorization",
+    "Merkle tree",
+    "microcontrollers",
+    "LoRa",
+    "MAVLink",
+    "ROS 2"
+  ],
+  "language": "eng",
+  "related_identifiers": []
+}
